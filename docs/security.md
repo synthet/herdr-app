@@ -63,8 +63,7 @@ Turning it off deletes the local install ID and unsent reports. It cannot recall
 For one run, set `DO_NOT_TRACK=1` or `HERDR_TELEMETRY=0`. CI environments disable collection too.
 Ordinary source builds collect locally while enabled but do not send, unless pointed at a test endpoint with `HERDR_TELEMETRY_URL`.
 
-Telemetry being off does not stop update checks, mod network requests or feedback you choose to send.
-Feedback is drafted for you to review and send, not sent silently.
+Telemetry being off does not stop update checks or mod network requests.
 
 ## Herdr services off
 
@@ -77,7 +76,7 @@ Or set this field in your existing `settings.json`:
 }
 ```
 
-While it is off, the app does not send usage data or feedback, does not check for or download updates, does not fetch What's New media, and does not install or update herdr-core.
+While it is off, the app does not send usage data, does not check for or download updates, does not fetch What's New media, and does not install or update herdr-core.
 Usage data is off and its local data is deleted.
 Mods, links you open and SSH connections keep their own network access. Read a mod before you install it.
 

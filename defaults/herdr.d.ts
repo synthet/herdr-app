@@ -432,16 +432,18 @@ export function telemetry(): {
   last_sent: { at: number; report: Record<string, unknown> } | null;
 } | null;
 
-/** The explicit feedback draft. Sending is restricted to the app-owned feedback frame. */
+// The app no longer has a feedback form. These stay so mods that import them still load.
+/** @deprecated Feedback was removed: `body` is null and `available` is false. */
 export function feedbackPreview(message: string, email: string, images?: number): { body: import("gpui-kit").HostValue; available: boolean };
-/** The clipboard's image, kept for the form (`path` for `image()`); null when it holds none. Frame-only. */
+/** @deprecated Feedback was removed: always null. */
 export function feedbackPasteImage(): { path: string } | { error: string } | null;
-/** Picks image files (at most 3), each kept like a pasted one. Frame-only. */
+/** @deprecated Feedback was removed: always empty. */
 export function feedbackPickImages(): Promise<({ path: string } | { error: string })[]>;
-/** Attaches dropped image paths (at most 3), using the picker's conversion and limits. Frame-only. */
+/** @deprecated Feedback was removed: always empty. */
 export function feedbackAttachImages(paths: string[]): ({ path: string } | { error: string })[];
-/** Drops the form's kept screenshots. Frame-only. */
+/** @deprecated Feedback was removed: does nothing. */
 export function feedbackClearImages(): null;
+/** @deprecated Feedback was removed: sends nothing and returns why. */
 export function sendFeedback(body: import("gpui-kit").HostValue, images?: string[]): Promise<string | null>;
 
 /** What the app runs with: the shown layout's look (theme name, fonts, sizes, terminal

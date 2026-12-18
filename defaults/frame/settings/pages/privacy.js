@@ -40,8 +40,8 @@ export const privacyPage = {
   herdrServices(t) {
     const on = this.person.herdr_services !== false;
     const about = on
-      ? "Herdr connects to herdr.dev to check for and download updates, show What's New media, install or update herdr-core, send usage data (if on) and send the feedback you write."
-      : "Herdr sends nothing to herdr.dev: no update checks or downloads, no What's New media, no herdr-core installs or updates, no usage data, no feedback.";
+      ? "Herdr connects to herdr.dev to check for and download updates, show What's New media, install or update herdr-core, and send usage data (if on)."
+      : "Herdr sends nothing to herdr.dev: no update checks or downloads, no What's New media, no herdr-core installs or updates, no usage data.";
     return this.group(t, "Herdr services", [
       this.row(
           t,

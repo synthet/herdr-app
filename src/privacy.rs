@@ -1,5 +1,5 @@
 //! settings.json's `herdr_services`: `false` stops everything the app itself
-//! sends to herdr.dev (usage data, feedback, update checks and downloads,
+//! sends to herdr.dev (usage data, update checks and downloads,
 //! What's New media, core installs and updates). Each sender asks
 //! `herdr_services()` right before it connects. Mods keep their own network
 //! access: they are the person's code.
