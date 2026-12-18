@@ -1987,3 +1987,27 @@ fn status_bar_counts_agents_in_the_singular_and_the_plural(cx: &mut TestAppConte
     assert!(tree.contains("2 agents"), "two agents are plural: {tree}");
     assert!(tree.contains("2 need you") && !tree.contains("2 needs you"), "two blocked agents need you: {tree}");
 }
+
+#[gpui::test]
+fn the_editor_and_input_bar_layouts_render_every_part(cx: &mut TestAppContext) {
+    cx.update(herdr_shell::init);
+    let staged = Staged::new();
+    for (entry, part, expected) in [
+        ("mods/zed-like", "title", "zd-space"),
+        ("mods/zed-like", "tabs", "zd-new"),
+        ("mods/zed-like", "pane", "zd-pane-p1"),
+        ("mods/zed-like", "status", "zd-files"),
+        ("mods/warp-like", "bar", "wp-space"),
+        ("mods/warp-like", "tabs", "wp-rows"),
+        ("mods/warp-like", "pane", "wp-pane-p1"),
+        ("mods/warp-like", "input", "wp-input"),
+    ] {
+        for populated in [false, true] {
+            let mut values = fixture(populated, json!({"part":part,"pane":"p1","terminal":"t1"}), updates("current", "current"));
+            values.insert("checking".into(), json!(true));
+            let tree = describe_with_values(cx, &staged, entry, values, None)
+                .unwrap_or_else(|e| panic!("{entry} {part}, populated={populated}: {e:#}"));
+            assert!(!populated || tree.contains(expected), "{entry} {part}: {tree}");
+        }
+    }
+}

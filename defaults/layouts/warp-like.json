@@ -1,0 +1,215 @@
+{
+  "id": "root",
+  "type": "column",
+  "title": "Warp style",
+  "preview": "layouts/warp-like.svg",
+  "theme": "warp-like",
+  "titlebar": "none",
+  "traffic_lights": [
+    14,
+    14
+  ],
+  "background": "chrome",
+  "terminal_padding": [
+    16,
+    10
+  ],
+  "resizable": false,
+  "options": {
+    "tabs": {
+      "kind": "choice",
+      "label": "Tabs",
+      "description": "Across the top, or down the side with every space.",
+      "default": "top",
+      "choices": [
+        {
+          "value": "top",
+          "label": "Top"
+        },
+        {
+          "value": "side",
+          "label": "Side"
+        }
+      ],
+      "set": {
+        "top": {
+          "side-tabs": {
+            "hidden": true
+          }
+        },
+        "side": {
+          "side-tabs": {
+            "hidden": false
+          }
+        }
+      }
+    },
+    "input": {
+      "kind": "switch",
+      "label": "Input bar",
+      "description": "Type commands and messages at the bottom of the window.",
+      "default": true,
+      "set": {
+        "on": {
+          "input": {
+            "hidden": false
+          }
+        },
+        "off": {
+          "input": {
+            "hidden": true
+          }
+        }
+      }
+    }
+  },
+  "children": [
+    {
+      "id": "bar",
+      "type": "block",
+      "size": {
+        "px": 42
+      },
+      "window_drag": true,
+      "content": {
+        "mod": "warp-like",
+        "props": {
+          "part": "bar"
+        }
+      }
+    },
+    {
+      "id": "body",
+      "type": "row",
+      "divider": {
+        "width": 1,
+        "color": "#00000000",
+        "hover": "accent",
+        "active": "accent"
+      },
+      "children": [
+        {
+          "id": "side-tabs",
+          "type": "block",
+          "size": {
+            "px": 252
+          },
+          "min": 180,
+          "max": 460,
+          "content": {
+            "mod": "warp-like",
+            "props": {
+              "part": "tabs"
+            }
+          }
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "resizable": false,
+          "padding": [
+            0,
+            8
+          ],
+          "gap": 6,
+          "children": [
+            {
+              "id": "main",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "gap": 6,
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "accent"
+                  },
+                  "focus_lone": false,
+                  "radius": 9,
+                  "veil": 0.2,
+                  "lone": true,
+                  "header": {
+                    "content": {
+                      "mod": "warp-like",
+                      "props": {
+                        "part": "pane"
+                      }
+                    },
+                    "program_background": true,
+                    "height": 28
+                  }
+                }
+              }
+            },
+            {
+              "id": "input",
+              "type": "block",
+              "size": {
+                "px": 80
+              },
+              "content": {
+                "mod": "warp-like",
+                "props": {
+                  "part": "input"
+                }
+              }
+            },
+            {
+              "id": "input-margin",
+              "type": "row",
+              "size": {
+                "px": 2
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "hidden": true,
+          "size": {
+            "px": 320
+          },
+          "min": 240,
+          "max": 900,
+          "background": "chrome",
+          "children": [
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "active": "files",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files",
+                    "props": {
+                      "bare": true
+                    }
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes",
+                    "props": {
+                      "bare": true
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -160,11 +160,15 @@ fn launch_failure(record: &Value, output: &str) -> Option<String> {
 const LAYOUTS: &[(&str, &str)] = &[
     ("main", include_str!("../defaults/layouts/main.json")),
     ("terminals", include_str!("../defaults/layouts/terminals.json")),
-    ("win98", include_str!("../defaults/layouts/win98.json")),
+    ("warp-like", include_str!("../defaults/layouts/warp-like.json")),
+    ("zed-like", include_str!("../defaults/layouts/zed-like.json")),
 ];
 
 /// Pictures shipped layouts name as their `preview`, written beside them.
-const LAYOUT_PREVIEWS: &[(&str, &str)] = &[("win98.svg", include_str!("../defaults/layouts/win98.svg"))];
+const LAYOUT_PREVIEWS: &[(&str, &str)] = &[
+    ("warp-like.svg", include_str!("../defaults/layouts/warp-like.svg")),
+    ("zed-like.svg", include_str!("../defaults/layouts/zed-like.svg")),
+];
 
 pub fn shipped_layouts() -> Vec<&'static str> {
     LAYOUTS.iter().map(|(n, _)| *n).collect()

@@ -507,7 +507,7 @@ export default class Welcome extends View {
           .rounded(10)
           .bg(t.raised)
           .child(div().text_size(13.5).font_semibold().text_color(t.foreground).child("More examples in Settings"))
-          .child(this.para(t, "Settings \u203a Look has more layouts to try or start from, Herdr 98 among them. Your agent can copy any of them and change anything.")),
+          .child(this.para(t, "Settings \u203a Look has more layouts to try or start from, Zed style and Warp style among them. Your agent can copy any of them and change anything.")),
       );
   }
 

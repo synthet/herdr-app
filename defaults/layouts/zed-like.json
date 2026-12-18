@@ -1,0 +1,189 @@
+{
+  "id": "root",
+  "type": "column",
+  "title": "Zed style",
+  "preview": "layouts/zed-like.svg",
+  "theme": "zed-like",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    11
+  ],
+  "background": "chrome",
+  "terminal_padding": [
+    12,
+    6
+  ],
+  "resizable": false,
+  "children": [
+    {
+      "id": "title",
+      "type": "block",
+      "size": {
+        "px": 34
+      },
+      "window_drag": true,
+      "content": {
+        "mod": "zed-like",
+        "props": {
+          "part": "title"
+        }
+      }
+    },
+    {
+      "id": "body",
+      "type": "row",
+      "divider": {
+        "width": 1,
+        "color": "border",
+        "hover": "accent",
+        "active": "accent"
+      },
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "column",
+          "size": {
+            "px": 248
+          },
+          "min": 170,
+          "max": 480,
+          "background": "chrome",
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          },
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "spaces"
+                }
+              }
+            },
+            {
+              "id": "agents",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "agents"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "resizable": false,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "size": {
+                "px": 32
+              },
+              "content": {
+                "mod": "zed-like",
+                "props": {
+                  "part": "tabs"
+                }
+              }
+            },
+            {
+              "id": "main",
+              "type": "block",
+              "background": "border",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "gap": 1,
+                  "background": "background",
+                  "veil": 0.12,
+                  "lone": true,
+                  "header": {
+                    "content": {
+                      "mod": "zed-like",
+                      "props": {
+                        "part": "pane"
+                      }
+                    },
+                    "program_background": true,
+                    "height": 28
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "type": "column",
+          "hidden": true,
+          "size": {
+            "px": 320
+          },
+          "min": 240,
+          "max": 900,
+          "background": "chrome",
+          "children": [
+            {
+              "id": "panel-body",
+              "type": "stack",
+              "active": "files",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files",
+                    "props": {
+                      "bare": true
+                    }
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes",
+                    "props": {
+                      "bare": true
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "type": "block",
+      "size": {
+        "px": 26
+      },
+      "content": {
+        "mod": "zed-like",
+        "props": {
+          "part": "status"
+        }
+      }
+    }
+  ]
+}

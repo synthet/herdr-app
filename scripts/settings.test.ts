@@ -154,11 +154,16 @@ function contrastRatio(a: string, b: string) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const win98 = (await Bun.file(new URL("../defaults/themes/win98.json", import.meta.url)).json()).colors;
+const shippedTheme = async (name: string) => {
+  const { colors, ...base } = await Bun.file(new URL(`../defaults/themes/${name}.json`, import.meta.url)).json();
+  return { ...base, ...colors, blocked: base.ansi[1] };
+};
+const zedLike = await shippedTheme("zed-like"), warpLike = await shippedTheme("warp-like");
 test.each([
   ["Graphite", { background: "#17191d", popover: "#25272b", foreground: "#eeeeef", muted: "#98999b", border: "#ffffff18", blocked: "#f0705f" }],
   ["Paper", { background: "#ffffff", popover: "#ffffff", foreground: "#1b1b1e", muted: "#69696b", border: "#00000017", blocked: "#c93c2c" }],
-  ["Win98", win98],
+  ["Zed style", zedLike],
+  ["Warp style", warpLike],
 ])("%s keeps Settings and Add a machine readable", (name, theme) => {
   const settingsColors = palette(theme);
   const addColors = surfaces(theme);
@@ -168,10 +173,6 @@ test.each([
         expect(contrastRatio(text, surface)).toBeGreaterThanOrEqual(4.5);
       }
     }
-  if (name === "Win98") {
-    expect(settingsColors.card).toBe(theme.popover);
-    expect(settingsColors.canvas).not.toBe(settingsColors.card);
-  }
   }
   expect(settingsColors).toMatchObject(addColors);
 });

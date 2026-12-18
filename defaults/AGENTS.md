@@ -80,7 +80,7 @@ first frame or during GPU recovery it reports an error instead of a PNG.
 
 | File | What it decides | Applied |
 |---|---|---|
-| `layouts/<name>.json` | the window and its whole look: blocks, theme, fonts, backgrounds, pane frames; one file per layout (`main`, `terminals`, `win98`, any you add) | live |
+| `layouts/<name>.json` | the window and its whole look: blocks, theme, fonts, backgrounds, pane frames; one file per layout (`main`, `terminals`, `zed-like`, `warp-like`, any you add) | live |
 | `keys.json` | what every key does | live |
 | `settings.json` | the person: zoom, sounds, fonts, layout options, worktree directory | live |
 | `mods/<name>/` | panels: small JavaScript programs | live (hot reload) |
@@ -206,8 +206,22 @@ helper that needs you always shows. These choices are saved under
 groups remember their folds. The Idle section remembers whether it is
 open. Other agent groups fold for the current session.
 
-Herdr also ships `terminals` ("Terminals", with tabs in the title bar and
-a space picker) and `win98` ("Herdr 98", a desktop in the `win98` mod).
+Synth Mux also ships three more:
+
+- `terminals` ("Terminals"): tabs in the title bar and a space picker.
+- `zed-like` ("Zed style"): like a code editor. Spaces and agents on the left,
+  flat tabs, a path over each pane, and a status bar that shows Files and
+  Changes on the right. Its parts are the `zed-like` mod (`part`: `title`,
+  `tabs`, `pane`, `status`).
+- `warp-like` ("Warp style"): rounded panes over an input bar. Enter sends the
+  line to the focused terminal with `hc send` (an agent gets it as a message),
+  Up and Down go through the lines sent from this window, Esc goes back to the
+  terminal. A program that is asking something doesn't get the line. The
+  `warp-like` mod's parts are `bar`, `tabs`, `pane` and `input`. Options:
+  `tabs` (`top`, or `side`: every space's tabs down the left) and `input`
+  (`false` hides the input bar). `pane.go down` reaches the bar from the
+  keyboard.
+
 Add a layout by writing a new file. The Files panel supports Windows folder paths with spaces,
 parentheses and apostrophes, and preserves Unicode file and folder names
 (including Chinese). Directory links expand as folders; their contents load
@@ -222,9 +236,9 @@ Personal layouts can also use the shipped `spaces`, `agents`, `tabs`,
 
 **Synth Mux's own layouts and mods are read-only.** They are replaced whole
 on every start. Use settings.json for look (fonts, sizes, theme, colors,
-sounds), where the layout leaves them unset. Herdr (main) has no look of
-its own, so your settings decide it; Herdr 98 and Terminals bring their own
-look. The theme picker overrides any layout. To change a shipped layout's
+sounds), where the layout leaves them unset. Synth Mux (main) has no look of
+its own, so your settings decide it; Terminals, Zed style and Warp style
+bring their own look. The theme picker overrides any layout. To change a shipped layout's
 look beyond that, or its structure/code, clone it and edit the clone:
 
 ```sh
@@ -482,10 +496,10 @@ layout's look and a block can differ:
   writing hex when a layout should work light and dark.
 - `themes/<name>.json`: `{ "background", "foreground", "selection",
   "cursor"?, "ansi": [16 colors], "colors"?: {...} }`, all `#rrggbb`; panel
-  colors are derived from these, `colors` overrides them. Herdr ships
-  `atom-one-dark`. The original unedited Atom One Dark and Win98 theme files
-  are upgraded to readable terminal colors; edited theme files are kept.
-  A theme named like a layout (`themes/win98.json`) is
+  colors are derived from these, `colors` overrides them. Synth Mux ships
+  `atom-one-dark`, `zed-like` and `warp-like`. The original unedited Atom One
+  Dark theme file is upgraded to readable terminal colors; edited theme files
+  are kept. A theme named like a layout (`themes/zed-like.json`) is
   that layout's own: Settings offers it only there.
 - `terminal_line_height`: row height multiplier (default 1, clamped to 0.8..2).
   Text stays centred; joining characters, cursors and images follow the rows.
@@ -506,15 +520,13 @@ layout's look and a block can differ:
 - `font` / `font_size`: the terminals', the Files preview's and the Changes
   diff's (px at zoom 1); `ui_font`: the mods' (their text sizes are their own,
   in px, and follow zoom). Optional: without them a layout uses settings.json's,
-  else Herdr's (JetBrains Mono 14, Geist).
-  Herdr (main) leaves these unset; Terminals sets text size 15, and Herdr 98
-  brings its own fonts.
-  JetBrains Mono, Geist Mono and Geist ship with Herdr; any installed font
+  else Synth Mux's (JetBrains Mono 14, Geist).
+  Synth Mux (main) leaves these unset; Terminals sets text size 15.
+  JetBrains Mono, Geist Mono and Geist ship with Synth Mux; any installed font
   works (a terminal font the machine lacks falls back to JetBrains Mono).
   A layout brings its own fonts: `.ttf`/`.otf` files in a mod's `fonts/`
   folder (or the home's `fonts/`) load at start and on the next look change,
-  so a layout and its mod folder travel together (Herdr 98's do: its pixel
-  fonts are in `mods/win98/fonts/`).
+  so a layout and its mod folder travel together.
 - `font_weight` (100..900): the terminals' text weight. Default 500
   (Medium); 400 is Regular, 300 Light, using the family's nearest face.
 - `font_weight_bold` (100..900): bold terminal weight (default 700), using the nearest face.
