@@ -1,44 +1,24 @@
-# Herdr
+<!-- Derived from Herdr. Modified by the Synth Mux project in 2026. -->
+# Synth Mux
 
-Herdr is a desktop app for terminals and coding agents. Keep work in spaces, see which agents need you, and leave terminals running when you close the window.
+<img src="assets/icons/synth-mux.svg" width="96" height="96" alt="Synth Mux icon: three strands joining into one">
+
+Synth Mux is a desktop app for terminals and coding agents. Keep work in spaces, see which agents need you, and leave terminals running when you close the window.
+
+It is an independent fork of [Herdr](https://github.com/herdrdev/herdr-app). See [Acknowledgments](#acknowledgments).
 
 ## Install
 
-### Linux and macOS
+There are no prebuilt downloads yet. [Build from source](#build-from-source): `just install` builds Synth Mux and adds it to your apps.
 
-```sh
-curl -fsSL https://releases.herdr.dev/app/install.sh | sh
-```
+Synth Mux installs beside Herdr. It has its own command (`synth-mux`), app folder, shortcut and settings (`~/.config/synth-mux`), so installing or removing either leaves the other alone.
+Both use the same [herdr-core](https://github.com/herdrdev/herdr-core), so they show the same spaces, tabs and running terminals. Closing a tab in one closes it in the other.
 
-Linux needs a desktop session and a working Vulkan driver. macOS builds are available for Apple Silicon; Intel Mac users can [build from source](#build-from-source). Linux builds are x86-64 and ARM64.
+Synth Mux starts with default settings. It does not copy or change your Herdr settings.
+If herdr-core is missing, the app offers to install it from the Herdr project.
 
-The installer adds Herdr to your apps and puts the command in `~/.local/bin`.
-Add that folder to your PATH if the installer asks.
-On macOS the app lives in `~/Applications/Herdr.app`.
-For drag-and-drop installation on Apple Silicon, download [Herdr.dmg](https://releases.herdr.dev/app/Herdr.dmg) and drag Herdr to Applications.
-
-On macOS (Apple Silicon), you can also install with [Homebrew](https://brew.sh/):
-
-```sh
-brew install --cask herdr-app
-```
-
-### Windows
-
-Run in PowerShell on x64 Windows with curl and tar installed (Windows 10 1803 or newer):
-
-```powershell
-irm https://releases.herdr.dev/app/install.ps1 | iex
-```
-
-Herdr appears in the Start menu. The installer adds `%LOCALAPPDATA%\Programs\herdr-app` to your user PATH. Open a new terminal to pick it up.
-
-The shell and PowerShell installers download and run code. Read the [shell installer](distribution/install.sh) or [PowerShell installer](distribution/install.ps1) first if you prefer.
-They also install [herdr-core](https://github.com/herdrdev/herdr-core) if it is missing.
-The app can help install or update a core it cannot use.
-
-On Windows, uninstall Herdr from **Settings → Apps → Installed apps**.
-Your settings, mods, and herdr-core are kept (to remove herdr-core too, close your terminals and delete `%LOCALAPPDATA%\Programs\herdr-core`).
+On Windows, uninstall Synth Mux from **Settings → Apps → Installed apps**.
+Your settings, mods, and herdr-core are kept.
 
 ## Find your work
 
@@ -77,10 +57,10 @@ Remote work keeps running when your local window closes or your laptop sleeps, a
 
 Open the command palette to find an action by name, or open Settings to change fonts, colors, sounds and other preferences.
 Settings > Look also adjusts terminal line height, cell width and scroll speed. All default to 100%; layouts can override them with `terminal_line_height` (0.8–2), `terminal_cell_width` (0.8–2) and `terminal_scroll_speed` (0.1–5).
-The built-in layouts include Herdr, Terminals and Herdr 98.
+The built-in layouts include Synth Mux, Terminals, Zed style and Warp style. Warp style has an input bar that sends what you type to the focused terminal.
 A **layout** arranges the window. **Mods** are small JavaScript programs that draw its panels, menus and dialogs.
 
-Duplicate a shipped layout or mod before changing its structure or code. Your copies stay yours; Herdr updates the shipped ones on start.
+Duplicate a shipped layout or mod before changing its structure or code. Your copies stay yours; Synth Mux updates the shipped ones on start.
 Save a personal layout, mod or key file and the window reloads it.
 A broken edit keeps the last good version and reports the error.
 
@@ -94,29 +74,26 @@ Linux and Windows keep Ctrl+A for the shell; bind `terminal.select_all` in `keys
 
 ## Updates and privacy
 
-Settings → Updates lets you choose Automatic, Notify only, or Off. Automatic checks hourly, downloads updates, and applies them on quit or restart. Notify only checks hourly and lets you choose when to download and restart. Off checks only when you click Check now. Your terminals keep running through an update.
-Package managers can set `HERDR_APP_NO_UPDATE=1` to disable in-app updates.
-On macOS, Finder and Dock launches don’t inherit shell environment variables. Set `"updates": "off"` in `settings.json` to turn off automatic updates for GUI installs, including Homebrew casks.
-What's New opens after select updates and is available from the command palette.
-Builds from source do not update themselves.
+Synth Mux has no update server yet, so it does not update itself. Pull this repository and run `just install` again to update. It never downloads or installs Herdr's app releases.
+Set `SYNTH_MUX_NO_UPDATE=1` to turn off in-app update controls, including the one for herdr-core.
 
-Usage telemetry is on by default in releases. Turn it off in Settings → Privacy.
-To stop everything the app sends to herdr.dev (usage data, updates, What's New media, herdr-core installs), turn off Connect to Herdr services in Settings → Privacy.
+Synth Mux has no usage-data server either. Usage counts stay on your computer; turn them off in Settings → Privacy.
+The app contacts herdr.dev only to install or update herdr-core when you ask. Turn off Connect to Herdr services in Settings → Privacy to stop that too.
 Mods are trusted code, not sandboxed extensions. Read [security and privacy](docs/security.md) before installing someone else's mod.
 
 ## For agents
 
 ```sh
-herdr-app --skill
+synth-mux --skill
 ```
 
 This prints the agent guide for driving the window. The herdr-core skill points agents here.
 Use herdr-core for running and coordinating programs; use the app to change what you see.
 
 ```sh
-herdr-app ls
-herdr-app status
-herdr-app commands
+synth-mux ls
+synth-mux status
+synth-mux commands
 ```
 
 The first two inspect the open window. The command list also works without one.
@@ -130,8 +107,8 @@ Clone this repo with its submodules. Use Rust 1.95.0 and Zig 0.16.0, the version
 Linux needs the development packages listed in that workflow.
 
 ```sh
-git clone --recurse-submodules https://github.com/herdrdev/herdr-app.git
-cd herdr-app
+git clone --recurse-submodules https://github.com/synthet/herdr-app.git synth-mux
+cd synth-mux
 just build
 just test
 just install
@@ -140,7 +117,7 @@ just install
 Install [just](https://github.com/casey/just) to use these recipes.
 The platform installer builds a release and adds the app to your desktop.
 On Linux it links to this checkout, so keep the checkout in place.
-Quit and reopen Herdr to use the new build.
+Quit and reopen Synth Mux to use the new build.
 
 Documentation checks also need [Bun](https://bun.sh): `just docs-check` checks generated pages and CLI examples; `just docs-generate` refreshes the reference pages.
 
@@ -153,3 +130,19 @@ python scripts/bench.py --bin <app executable> --set spinners --seconds 20
 The runner requires `hc` on PATH and uses the Python executable running the script. It prints a unique artifact folder with the run settings, counters and results, then stops its private app, terminals and core. Every set uses Python fixture programs; the default set’s TUI workload replaces historical `btop` measurements. `--only spinners` measures just the quiet native spinner scenario. `--set titles` runs eight agents whose titles spin after a prefix (`π ⠹ task`) on the main layout. Keep the window visible and the display awake, and compare the same window activity and display settings; inactive windows may draw at a lower rate. Windows records visibility, foreground activity and display Hz at each measurement boundary; other platforms mark these observations unavailable. Visibility does not establish occlusion. Draws are window render calls. Render-to-paint elapsed time stops before scene finalization, backend drawing, uploads and presentation; it is separate from OS process CPU time. Neither measures physical presentation or the FPS HUD’s derived MAX FPS.
 
 `python scripts/bench_compare.py ghostty --root <artifact folder>` reuses a run’s fake agent for the macOS comparison. Benchmark checks: `python -m unittest discover -s scripts -p test_bench.py`.
+
+## Acknowledgments
+
+Synth Mux is an independent fork of
+[Herdr](https://github.com/herdrdev/herdr-app), developed by the
+Herdr maintainers and contributors.
+
+Synth Mux is independently maintained. The Herdr project
+does not sponsor or endorse this fork.
+
+[UPSTREAM.md](UPSTREAM.md) records the upstream version and what this fork changes.
+
+## License
+
+Licensed under the Apache License, Version 2.0.
+See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).

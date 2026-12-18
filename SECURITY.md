@@ -1,9 +1,12 @@
+<!-- Derived from Herdr. Modified by the Synth Mux project in 2026. -->
 # Security
 
-Report vulnerabilities privately through [GitHub's Report a vulnerability](https://github.com/herdrdev/herdr-app/security/advisories/new). Don't post exploit details in a public issue.
+Synth Mux has no private reporting channel yet. To report a vulnerability, open a pull request or contact the maintainer through [the repository owner's GitHub profile](https://github.com/synthet) **without** the exploit details, and ask for a private way to send them.
 
-Include the Herdr version, OS, what you found, steps to reproduce it, and the impact. A small proof of concept helps. Remove secrets and personal data from logs.
+If the problem is also in Herdr, report it to [the Herdr project](https://github.com/herdrdev/herdr-app/security/advisories/new) too.
 
-Only the latest release is supported.
+Include the Synth Mux version, OS, what you found, steps to reproduce it, and the impact. Remove secrets and personal data from logs.
 
-For how Herdr handles trusted mods, updates and telemetry, see [security and privacy](docs/security.md).
+Only the newest commit is supported.
+
+For how Synth Mux handles trusted mods, updates and usage counts, see [security and privacy](docs/security.md).

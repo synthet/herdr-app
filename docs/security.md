@@ -1,8 +1,9 @@
+<!-- Derived from Herdr. Modified by the Synth Mux project in 2026. -->
 # Security and privacy
 
 ## Mods have your access
 
-A mod is trusted JavaScript running inside Herdr. It can run programs with your environment, fetch URLs and read files.
+A mod is trusted JavaScript running inside Synth Mux. It can run programs with your environment, fetch URLs and read files.
 The built-in file API limits writes to the app home, but a mod can run a program to write elsewhere. That is not a security boundary.
 Mods can also run programs on connected machines.
 
@@ -11,12 +12,12 @@ Layouts can load mods. Check those references too.
 
 ## What stays on disk
 
-The default app home is `~/.config/herdr-app`, including on macOS and Windows (under your user home).
-`XDG_CONFIG_HOME` changes the config root. `HERDR_APP_HOME` selects an app home directly and takes precedence.
+The default app home is `~/.config/synth-mux`, including on macOS and Windows (under your user home).
+`XDG_CONFIG_HOME` changes the config root. `SYNTH_MUX_HOME` selects an app home directly and takes precedence.
 
 This folder holds your settings, keys, layouts, mods, generated agent guide and API types.
 It also holds mod data, shared state, window positions, this screen's focus and zoom, update notes and cached media, and telemetry while enabled.
-Mods may store sensitive data here. Herdr does not encrypt this folder.
+Mods may store sensitive data here. Synth Mux does not encrypt this folder.
 The [installed guide's file map](../defaults/AGENTS.md#the-files) explains the files.
 
 Spaces, tabs and splits are stored in each machine's core document, not in the app home.
@@ -29,28 +30,22 @@ Remote connections use SSH through the core.
 
 ## Updates and signing
 
-Installed releases check the Herdr release service, download an update, and check its SHA-256 checksum against the release manifest before unpacking it.
-In Automatic mode, the app switches to the downloaded version on quit. Notify only fetches release metadata hourly and downloads on request. Off checks only on request. In Notify only and Off, a staged update applies when you choose Restart to update. Set `HERDR_APP_NO_UPDATE=1` to disable in-app checks and updates.
-On macOS, Finder and Dock launches don’t inherit shell environment variables. Set `"updates": "off"` in `settings.json` to turn off automatic updates for GUI installs, including Homebrew casks.
-Source builds do not update themselves. Core updates run through the core's updater. The app only starts a core update automatically in Automatic mode, after an app update.
+Synth Mux has no release server yet, so it does not check for, download or install app updates. It never uses Herdr's app releases.
+Core updates run through herdr-core's own updater, and only when you choose to update it. Set `SYNTH_MUX_NO_UPDATE=1` to disable in-app updates.
 
+`SYNTH_MUX_RELEASES_URL` names a release server of your own. The app then checks it, downloads an update, and checks its SHA-256 checksum against the release manifest before unpacking it.
 A checksum from the same service detects a damaged download; it is not an independent signature on the manifest.
 The app does not verify a separate cryptographic signature on update manifests.
 
-The release pipeline supports Apple Developer ID signing on macOS and Azure artifact signing on Windows when their credentials are configured.
-Without them, packages can be unsigned or ad hoc signed.
-On macOS the installer and updater verify certificate-signed bundles and preserve their signatures.
-Apple notarization is tested separately; it is not required for publishing a release.
-Do not assume every download is notarized or signed.
+Builds you make yourself are unsigned, or ad hoc signed on macOS.
 
 ## Telemetry
 
-Usage telemetry is **on by default**. Release builds send a small daily report to `https://telemetry.herdr.dev/v1/report` with a random install ID.
-Reports include app and core versions, OS and architecture, bucketed usage time and counts, known agent names, built-in layout names, mod counts, app command names, and fixed event counters.
-Custom layout names become `custom`; custom mod names are not sent.
+Synth Mux sends no usage data. It has no usage-data server and never uses Herdr's.
+While the setting is on, the app keeps daily counts on your computer: app and core versions, OS and architecture, bucketed usage time and counts, known agent names, built-in layout names, mod counts, app command names, and fixed event counters.
 Terminal text, prompts, file contents, folder paths and free-text names are not included.
 
-Turn it off in **Settings → Privacy**. That page also lets you inspect the report.
+Turn it off in **Settings → Privacy**. That page also lets you inspect the counts.
 Or set this field in your existing `settings.json`:
 
 ```json
@@ -59,11 +54,9 @@ Or set this field in your existing `settings.json`:
 }
 ```
 
-Turning it off deletes the local install ID and unsent reports. It cannot recall reports already sent.
-For one run, set `DO_NOT_TRACK=1` or `HERDR_TELEMETRY=0`. CI environments disable collection too.
-Ordinary source builds collect locally while enabled but do not send, unless pointed at a test endpoint with `HERDR_TELEMETRY_URL`.
-
-Telemetry being off does not stop update checks or mod network requests.
+Turning it off deletes the local counts and install ID.
+For one run, set `DO_NOT_TRACK=1` or `SYNTH_MUX_TELEMETRY=0`. CI environments disable collection too.
+Reports leave your computer only if you set `SYNTH_MUX_TELEMETRY_URL` to a server of your own.
 
 ## Herdr services off
 
@@ -76,8 +69,8 @@ Or set this field in your existing `settings.json`:
 }
 ```
 
-While it is off, the app does not send usage data, does not check for or download updates, does not fetch What's New media, and does not install or update herdr-core.
-Usage data is off and its local data is deleted.
+The app contacts herdr.dev only to install or update herdr-core when you ask. While this is off, it does not do that either.
+Usage counts are off and their local data is deleted.
 Mods, links you open and SSH connections keep their own network access. Read a mod before you install it.
 
-[Back to Herdr](../README.md)
+[Back to Synth Mux](../README.md)
