@@ -235,6 +235,9 @@ fn login_path_answer(out: &str) -> Option<std::ffi::OsString> {
 /// Installs the core's latest release with its own installer (into
 /// ~/.local/bin, or HC_INSTALL_DIR), then finds it. Err: what went wrong.
 pub fn install() -> Result<PathBuf, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let releases = std::env::var("HERDR_RELEASES_URL").unwrap_or_else(|_| "https://releases.herdr.dev".into());
     if crate::wsl::active().is_some() {
         return crate::wsl::install_core(&releases);
@@ -274,6 +277,9 @@ pub fn update() -> Result<String, String> {
 
 /// `hc update --version X`: at least X (a newer core stays). Cores before 0.1.5 lack it.
 pub fn update_to(at_least: Option<&str>) -> Result<String, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let mut cmd = command();
     cmd.args(["update", "--json"]);
     if let Some(v) = at_least {

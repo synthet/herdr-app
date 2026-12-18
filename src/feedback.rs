@@ -117,6 +117,9 @@ pub async fn send(body: Value, shots: Vec<String>) -> Result<(), String> {
     }
     let files = shots.iter().map(|s| shot_file(s)).collect::<Result<Vec<_>, _>>()?;
     let url = endpoint().ok_or("This build was made from source and doesn't send feedback. Use a release build.")?;
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let (tx, rx) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let result = post(&url, &body.to_string(), &files);
@@ -131,6 +134,9 @@ pub async fn send(body: Value, shots: Vec<String>) -> Result<(), String> {
 fn post(url: &str, body: &str, files: &[PathBuf]) -> Result<(), String> {
     use std::io::Write;
     use std::process::Stdio;
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
     let network = || "Couldn't reach the feedback server. Check your connection and try again.".to_owned();
     let mut args: Vec<String> = ["-sS", "--max-time", "60", "-X", "POST"].map(String::from).to_vec();

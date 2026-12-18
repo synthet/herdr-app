@@ -31,20 +31,51 @@ export const privacyPage = {
   },
 
   privacy(t) {
+    return v_flex().w_full().gap(20)
+      .child(this.herdrServices(t))
+      .child(this.usageData(t));
+  },
+
+  // The one switch for everything the app itself sends to herdr.dev.
+  herdrServices(t) {
+    const on = this.person.herdr_services !== false;
+    const about = on
+      ? "Herdr connects to herdr.dev to check for and download updates, show What's New media, install or update herdr-core, send usage data (if on) and send the feedback you write."
+      : "Herdr sends nothing to herdr.dev: no update checks or downloads, no What's New media, no herdr-core installs or updates, no usage data, no feedback.";
+    return this.group(t, "Herdr services", [
+      this.row(
+          t,
+          "Connect to Herdr services",
+          about,
+          this.toggle(t, "st-herdr-services", on, (_e, cx) =>
+            this.change((p) => {
+              if (on) p.herdr_services = false;
+              else delete p.herdr_services;
+            }, cx, "herdr_services"),
+          ),
+          "herdr_services",
+      ),
+    ], "Mods, links you open and your SSH machines keep their own network access.");
+  },
+
+  usageData(t) {
     const s = telemetry();
-    const on = s ? s.setting : this.person.telemetry !== false;
+    const services = this.person.herdr_services !== false;
+    const on = services && (s ? s.setting : this.person.telemetry !== false);
     const at = (secs) => new Date(secs * 1000).toLocaleString();
-    const why = s?.off_because ? `Off for now: ${s.off_because} is set where Herdr started.` : null;
+    const why = !services
+      ? "Off: Herdr services are off."
+      : s?.off_because ? `Off for now: ${s.off_because} is set where Herdr started.` : null;
     const rows = [
       this.row(
           t,
           "Share anonymous usage data",
           why ?? "Once a day: which agents and features you use, how many spaces and tabs, your system and Herdr's version. Never what's in your terminals, never names of files, folders or projects.",
-          this.toggle(t, "st-telemetry", on, (_e, cx) =>
+          this.toggle(t, "st-telemetry", on, services ? (_e, cx) =>
             this.change((p) => {
               if (on) p.telemetry = false;
               else delete p.telemetry;
-            }, cx, "telemetry"),
+            }, cx, "telemetry") : null,
           ),
           "telemetry",
       ),

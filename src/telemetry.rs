@@ -147,7 +147,7 @@ pub fn window_open() {
 /// settings.json's `telemetry` (read again whenever the file changes).
 pub fn set_setting(on: bool) {
     SETTING.store(on, Ordering::Relaxed);
-    let now = on && env_off().is_none();
+    let now = on && env_off().is_none() && crate::privacy::herdr_services();
     if ON.swap(now, Ordering::SeqCst) && !now {
         EPOCH.fetch_add(1, Ordering::SeqCst);
     }
@@ -178,7 +178,7 @@ pub fn start(setting: bool) {
         return;
     }
     SETTING.store(setting, Ordering::Relaxed);
-    ON.store(setting && env_off().is_none(), Ordering::Relaxed);
+    ON.store(setting && env_off().is_none() && crate::privacy::herdr_services(), Ordering::Relaxed);
     let _ = std::thread::Builder::new().name("telemetry".into()).spawn(move || Worker::new().run(rx));
 }
 
@@ -672,6 +672,9 @@ fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
 fn post(url: &str, body: &str) -> Option<u16> {
     use std::io::Write;
     use std::process::Stdio;
+    if !crate::privacy::herdr_services() {
+        return None;
+    }
     let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
     let mut child = crate::spawn::command(crate::update::system("curl"))
         .args(["-sS", "--max-time", "20", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", "-o", null, "-w", "%{http_code}", url])

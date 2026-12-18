@@ -18,6 +18,7 @@ mod mirror;
 mod mirror_sync;
 mod place;
 mod persist;
+mod privacy;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod macos;
@@ -167,6 +168,7 @@ fn main() {
     // A first start sizes the app to the screen and the system's text size.
     let fresh = !settings::path().exists();
     let person = settings::load_person();
+    privacy::set_herdr_services(settings::herdr_services_setting(&person));
     update::set_mode(settings::updates_setting(&person).unwrap_or_default());
     if update::apply_on_startup() {
         return;

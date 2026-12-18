@@ -154,12 +154,24 @@ pub fn disabled_by_env() -> bool {
     *OFF_BY_ENV
 }
 
+/// HERDR_APP_NO_UPDATE or `herdr_services: false`: no release service.
+fn blocked() -> bool {
+    disabled_by_env() || !crate::privacy::herdr_services()
+}
+
 pub fn automatic_updates() -> bool {
-    allows_apply(UPDATER.state.lock().unwrap().mode, disabled_by_env(), Apply::Automatic)
+    allows_apply(UPDATER.state.lock().unwrap().mode, blocked(), Apply::Automatic)
 }
 
 pub fn background_updates_allowed() -> bool {
-    !disabled_by_env() && UPDATER.state.lock().unwrap().mode != UpdateMode::Off
+    !blocked() && UPDATER.state.lock().unwrap().mode != UpdateMode::Off
+}
+
+/// `herdr_services` changed: an idle worker looks again (or stays idle).
+pub fn services_changed() {
+    let mut state = UPDATER.state.lock().unwrap();
+    state.refresh = state.mode != UpdateMode::Off;
+    UPDATER.wake.notify_one();
 }
 
 pub fn set_mode(mode: UpdateMode) {
@@ -205,6 +217,9 @@ impl Updater {
         if !state.checks {
             return Err("this build does not check for updates");
         }
+        if !crate::privacy::herdr_services() {
+            return Err(crate::privacy::OFF);
+        }
         if !state.checking {
             state.manual_check = true;
             self.wake.notify_one();
@@ -220,6 +235,9 @@ impl Updater {
         if state.available().is_none() {
             return Err("no update is available to download");
         }
+        if !crate::privacy::herdr_services() {
+            return Err(crate::privacy::OFF);
+        }
         if !state.downloading {
             state.download = state.offer.clone();
             state.downloading = true;
@@ -232,16 +250,23 @@ impl Updater {
     fn next_action(&self, deadline: Instant) -> Action {
         let mut state = self.state.lock().unwrap();
         loop {
+            let services = crate::privacy::herdr_services();
+            if !services {
+                state.manual_check = false;
+                if state.download.take().is_some() {
+                    state.downloading = false;
+                }
+            }
             if let Some(release) = state.download.take() {
                 return Action::Download(release);
             }
-            if state.manual_check || (state.mode != UpdateMode::Off && (state.refresh || Instant::now() >= deadline)) {
+            if state.manual_check || (services && state.mode != UpdateMode::Off && (state.refresh || Instant::now() >= deadline)) {
                 let manual = std::mem::take(&mut state.manual_check);
                 state.refresh = false;
                 state.checking = true;
                 return Action::Check { manual };
             }
-            state = if state.mode == UpdateMode::Off {
+            state = if state.mode == UpdateMode::Off || !services {
                 self.wake.wait(state).unwrap()
             } else {
                 self.wake.wait_timeout(state, deadline.saturating_duration_since(Instant::now())).unwrap().0
@@ -465,7 +490,7 @@ fn after_update_target<'a>(have: &str, latest: Option<&'a CoreRelease>, generati
 
 /// `hc update` (terminals keep running; the app reconnects when the core restarts).
 pub fn update_core() {
-    if disabled_by_env() {
+    if blocked() {
         return;
     }
     {
@@ -518,6 +543,9 @@ fn latest_app(releases: &str) -> Result<Option<AppRelease>, String> {
 
 /// Downloads, checks and unpacks a release into `work`; returns the app inside.
 fn unpack(url: &str, sha: &str, work: &Path) -> Result<PathBuf, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let tarball = work.join("app.tar.gz");
     run(crate::spawn::command(system("curl")).args(["-fsSL", "--max-time", "600", "-o"]).arg(&tarball).arg(url))?;
     let bytes = std::fs::read(&tarball).map_err(|e| e.to_string())?;
@@ -575,6 +603,9 @@ pub(crate) fn sha256(bytes: &[u8]) -> String {
 }
 
 fn curl_text(url: &str) -> Result<String, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let out = crate::spawn::command(system("curl")).args(["-fsSL", "--max-time", "30", url]).stdin(Stdio::null()).output().map_err(|e| format!("curl: {e}"))?;
     if !out.status.success() {
         return Err(format!("{url}: {}", String::from_utf8_lossy(&out.stderr).trim()));

@@ -66,4 +66,19 @@ Ordinary source builds collect locally while enabled but do not send, unless poi
 Telemetry being off does not stop update checks, mod network requests or feedback you choose to send.
 Feedback is drafted for you to review and send, not sent silently.
 
+## Herdr services off
+
+To stop everything the app itself sends to herdr.dev, turn off **Connect to Herdr services** in **Settings → Privacy**.
+Or set this field in your existing `settings.json`:
+
+```json
+{
+  "herdr_services": false
+}
+```
+
+While it is off, the app does not send usage data or feedback, does not check for or download updates, does not fetch What's New media, and does not install or update herdr-core.
+Usage data is off and its local data is deleted.
+Mods, links you open and SSH connections keep their own network access. Read a mod before you install it.
+
 [Back to Herdr](../README.md)

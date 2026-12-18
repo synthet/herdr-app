@@ -1408,6 +1408,18 @@ fn settings_sections_and_updates(cx: &mut TestAppContext) {
         p["section"] = json!(section);
         describe(cx, &staged, "frame/settings", true, p, updates("current", "current"), None).unwrap();
     }
+    // Herdr services off: the switch shows it, usage data can't be turned on, no update checks.
+    let off = Some("this.person = { herdr_services: false }; this.settingsRevision = 1e9;");
+    let mut p = props();
+    p["section"] = json!("privacy");
+    let tree = describe(cx, &staged, "frame/settings", true, p, updates("current", "current"), off).unwrap();
+    assert!(tree.contains("st-herdr-services") && tree.contains("Herdr sends nothing to herdr.dev"), "{tree}");
+    assert!(tree.contains("Off: Herdr services are off."), "{tree}");
+    let mut p = props();
+    p["section"] = json!("updates");
+    let tree = describe(cx, &staged, "frame/settings", true, p, updates("current", "ready"), off).unwrap();
+    assert!(!tree.contains("st-check-updates") && !tree.contains("st-core-update"), "{tree}");
+    assert!(tree.contains("Herdr services are off in Privacy"), "{tree}");
     for app in ["source", "current", "ready"] {
         for core in ["current", "ready", "error", "managed", "updating"] {
             let mut p = props();

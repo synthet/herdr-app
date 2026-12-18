@@ -204,7 +204,7 @@ fn fetch_media(notes: &[Note], manual: bool) {
         if preview_media(url) { continue; }
         let file = media_path(url);
         if file.is_file() { continue; }
-        if !manual && !crate::update::background_updates_allowed() { return; }
+        if !crate::privacy::herdr_services() || (!manual && !crate::update::background_updates_allowed()) { return; }
         // The same URL may be in both the startup and newly fetched feed.
         let temp = file.with_extension(format!("{:?}.new", std::thread::current().id()));
         let result = crate::spawn::command(crate::update::system("curl"))

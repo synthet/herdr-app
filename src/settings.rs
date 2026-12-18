@@ -405,6 +405,9 @@ pub struct Person {
     /// Anonymous usage data (telemetry.rs). On unless set to false.
     #[serde(skip_serializing_if = "is_true")]
     pub telemetry: bool,
+    /// Everything the app itself sends to herdr.dev (privacy.rs). On unless set to false.
+    #[serde(skip_serializing_if = "is_true")]
+    pub herdr_services: bool,
     /// Allow terminal programs (including remote ones) to copy text locally.
     #[serde(skip_serializing_if = "is_true")]
     pub clipboard_write: bool,
@@ -502,6 +505,7 @@ impl Default for Person {
             terminal_scroll_speed: 1.0,
             ui_font: None,
             telemetry: true,
+            herdr_services: true,
             clipboard_write: true,
             copy_on_select: true,
             pane_scrollbars: true,
@@ -813,6 +817,15 @@ pub fn telemetry_setting(person: &Result<Person, String>) -> bool {
     match person {
         Ok(p) => p.telemetry,
         Err(_) => raw_setting("telemetry").unwrap_or(true),
+    }
+}
+
+/// The value of settings.json's own `herdr_services`, read even when the file
+/// has another problem: an explicit `false` always counts.
+pub fn herdr_services_setting(person: &Result<Person, String>) -> bool {
+    match person {
+        Ok(p) => p.herdr_services,
+        Err(_) => raw_setting("herdr_services").unwrap_or(true),
     }
 }
 
@@ -1359,12 +1372,24 @@ mod tests {
     /// settings.json key.
     #[test]
     fn the_guide_explains_every_setting() {
-        let all = Person { core: Some(String::new()), wsl: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
+        let all = Person { core: Some(String::new()), wsl: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, herdr_services: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
         let keys: Vec<String> = serde_json::to_value(&all).unwrap().as_object().unwrap().keys().cloned().collect();
         let guide = include_str!("../defaults/AGENTS.md");
         let section = guide.split("## The person").nth(1).and_then(|s| s.split("\n## ").next()).unwrap_or_default();
         let missing: Vec<&String> = keys.iter().filter(|k| !section.contains(&format!("`{k}`"))).collect();
         assert!(missing.is_empty(), "defaults/AGENTS.md (## The person) doesn't explain: {missing:?}");
+    }
+
+    #[test]
+    fn herdr_services_defaults_on_and_saves_only_off() {
+        let default = parse_person("{}").unwrap();
+        assert!(default.herdr_services);
+        assert!(herdr_services_setting(&Ok(default.clone())));
+        assert_eq!(serde_json::to_value(default).unwrap().get("herdr_services"), None);
+        let off = parse_person(r#"{"herdr_services":false}"#).unwrap();
+        assert!(!off.herdr_services);
+        assert!(!herdr_services_setting(&Ok(off.clone())));
+        assert_eq!(serde_json::to_value(off).unwrap()["herdr_services"], false);
     }
 
     #[test]

@@ -24,7 +24,10 @@ export const updatesPage = {
     const u = updates();
     const a = u.app;
     const c = u.core;
-    const checks = !u.off_because && u.checks !== false;
+    // HERDR_APP_NO_UPDATE, or Herdr services off in Privacy.
+    const offline = this.person?.herdr_services === false;
+    const off = u.off_because || offline;
+    const checks = !off && u.checks !== false;
     const at = (secs) => {
       const d = new Date(secs * 1000);
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -45,17 +48,19 @@ export const updatesPage = {
           this.followUpdateCheck(cx);
           cx.notify();
         });
-    const disabled = "Updates are turned off by HERDR_APP_NO_UPDATE.";
-    const ready = !u.off_because && a.updates && a.ready;
+    const disabled = u.off_because
+      ? "Updates are turned off by HERDR_APP_NO_UPDATE."
+      : "Updates are off: Herdr services are off in Privacy.";
+    const ready = !off && a.updates && a.ready;
     const staged = !ready ? null : u.mode === "auto"
       ? `${ready} is ready. It installs when you quit or restart.`
       : `${ready} is ready. Restart to install it.`;
-    const appCanDownload = !u.off_because && a.updates && !a.downloading && Boolean(a.available);
+    const appCanDownload = !off && a.updates && !a.downloading && Boolean(a.available);
     const primaryId = ready ? "st-app-update" : appCanDownload ? "st-app-download" : c.error ? "st-core-retry" : "st-core-update";
     const action = (id, label, callback) =>
       this.button(t, id, label, callback, id === primaryId ? "primary" : "secondary");
     let app;
-    if (u.off_because) {
+    if (off) {
       app = [disabled, null];
     } else if (!a.updates) {
       app = ["This build updates with git.", null];
@@ -69,7 +74,7 @@ export const updatesPage = {
     } else {
       app = [null, null];
     }
-    const core = u.off_because
+    const core = off
       ? ["In-app core updates are off.", null]
       : c.managed
         ? [`Managed by ${c.managed}.${c.ready ? ` ${c.ready} is available.` : ""}`, null]

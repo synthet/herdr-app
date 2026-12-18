@@ -1078,6 +1078,13 @@ What's about the user, never a look:
   terminal content, names of files, folders, spaces or the person's own
   mods; nothing from herdr-core. `DO_NOT_TRACK=1` or `HERDR_TELEMETRY=0`
   turns it off for one run. A build from source never sends.
+- `herdr_services`: `false` stops everything the app itself sends to
+  herdr.dev (on when absent; Settings → Privacy): usage data, feedback,
+  update checks and downloads, What's New media, herdr-core installs and
+  updates. Usage data is off and wiped while it is off, and
+  `app.check_updates`, `app.download_update` and `app.update_core` fail.
+  Mods, links the person opens and SSH machines keep their own network
+  access.
 
 ## Programs: `programs.json`
 

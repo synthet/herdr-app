@@ -1168,6 +1168,7 @@ impl AppWindow {
         let settings_changed = s_time.is_none() || s_time != self.watched.settings;
         if settings_changed {
             let loaded = settings::load_person();
+            crate::privacy::set_herdr_services(settings::herdr_services_setting(&loaded));
             crate::telemetry::set_setting(settings::telemetry_setting(&loaded));
             if let Some(mode) = settings::updates_setting(&loaded) {
                 crate::update::set_mode(mode);
@@ -4247,6 +4248,9 @@ impl AppWindow {
             "app.update_core" => {
                 if crate::update::disabled_by_env() {
                     return self.fail("updates are disabled by HERDR_APP_NO_UPDATE");
+                }
+                if !crate::privacy::herdr_services() {
+                    return self.fail(crate::privacy::OFF);
                 }
                 if crate::update::core().ready.is_none() && crate::update::core().error.is_none() {
                     return self.fail("herdr-core is up to date");

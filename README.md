@@ -101,6 +101,7 @@ What's New opens after select updates and is available from the command palette.
 Builds from source do not update themselves.
 
 Usage telemetry is on by default in releases. Turn it off in Settings → Privacy.
+To stop everything the app sends to herdr.dev (usage data, feedback, updates, What's New media, herdr-core installs), turn off Connect to Herdr services in Settings → Privacy.
 Mods are trusted code, not sandboxed extensions. Read [security and privacy](docs/security.md) before installing someone else's mod.
 
 ## For agents
