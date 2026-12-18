@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Cumulative release notes and this launch's update range. Reading notes never
 //! changes the last successful version; only expanded spotlights are recorded.
 use serde::{Deserialize, Serialize};
@@ -196,6 +199,11 @@ fn preview_media(url: &str) -> bool {
     true
 }
 
+fn upstream_media(url: &str) -> bool {
+    let host = url.split("://").nth(1).unwrap_or_default().split(['/', ':']).next().unwrap_or_default().to_ascii_lowercase();
+    host == "herdr.dev" || host.ends_with(".herdr.dev")
+}
+
 fn fetch_media(notes: &[Note], manual: bool) {
     let dir = path("update-notes-media");
     if std::fs::create_dir_all(&dir).is_err() { return; }
@@ -204,6 +212,8 @@ fn fetch_media(notes: &[Note], manual: bool) {
         if preview_media(url) { continue; }
         let file = media_path(url);
         if file.is_file() { continue; }
+        // Notes inherited from Herdr: show their text, never call its servers.
+        if upstream_media(url) { continue; }
         if !crate::privacy::herdr_services() || (!manual && !crate::update::background_updates_allowed()) { return; }
         // The same URL may be in both the startup and newly fetched feed.
         let temp = file.with_extension(format!("{:?}.new", std::thread::current().id()));

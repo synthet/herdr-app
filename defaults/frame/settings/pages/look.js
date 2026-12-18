@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Popup } from "gpui-base";
 import { run, theme, themes, fonts, settings, layout, layoutOptions, unavailableLayoutOptions, layouts, shared, appHome, readTextFile } from "herdr";

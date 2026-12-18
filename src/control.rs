@@ -1,6 +1,9 @@
-//! `herdr-app do <command> [--arg value ... | json]`, `herdr-app ls`, `herdr-app commands`
-//! and `herdr-app status`: drive a running window from a shell (agents, tests)
-//! over `$HERDR_APP_HOME/herdr-app.sock`, one JSON line each way.
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
+//! `synth-mux do <command> [--arg value ... | json]`, `synth-mux ls`, `synth-mux commands`
+//! and `synth-mux status`: drive a running window from a shell (agents, tests)
+//! over `$SYNTH_MUX_HOME/synth-mux.sock`, one JSON line each way.
 
 use crate::mods::{self, Request};
 use serde_json::{Value, json};
@@ -28,14 +31,14 @@ fn reply_timeout(cmd: &Value) -> Duration {
 }
 
 fn socket() -> PathBuf {
-    mods::app_dir().join("herdr-app.sock")
+    mods::app_dir().join("synth-mux.sock")
 }
 
 /// Serves the socket for this window. A live socket means another window owns this home.
 pub fn listen(tx: async_channel::Sender<Request>) {
     let path = socket();
     if UnixStream::connect(&path).is_ok() {
-        tracing::warn!("another Herdr is serving {}; `herdr-app do` goes there", path.display());
+        tracing::warn!("another Synth Mux is serving {}; `synth-mux do` goes there", path.display());
         return;
     }
     let _ = std::fs::remove_file(&path);
@@ -43,7 +46,7 @@ pub fn listen(tx: async_channel::Sender<Request>) {
         Ok(l) => l,
         Err(e) => return tracing::warn!("cannot serve {}: {e}", path.display()),
     };
-    let _ = std::thread::Builder::new().name("herdr-app-control".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("synth-mux-control".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
             let tx = tx.clone();
             std::thread::spawn(move || serve(stream, tx));
@@ -108,11 +111,11 @@ pub fn client(args: &[String]) -> i32 {
             Ok(a) => json!({ "do": command, "args": a }),
             Err(e) => return fail(&e),
         },
-        _ => return fail("usage: herdr-app ls | herdr-app commands | herdr-app status | herdr-app shot [file.png] | herdr-app do <command> [--arg value ... | json]"),
+        _ => return fail("usage: synth-mux ls | synth-mux commands | synth-mux status | synth-mux shot [file.png] | synth-mux do <command> [--arg value ... | json]"),
     };
     let mut stream = match UnixStream::connect(socket()) {
         Ok(s) => s,
-        Err(e) => return fail(&format!("no Herdr window at {}: {e}", socket().display())),
+        Err(e) => return fail(&format!("no Synth Mux window at {}: {e}", socket().display())),
     };
     let _ = stream.set_read_timeout(Some(reply_timeout(&cmd) + Duration::from_secs(5)));
     let mut line = String::new();
@@ -185,7 +188,7 @@ pub fn save_shot<C: gpui::AppContext>(
 }
 
 fn fail(message: &str) -> i32 {
-    eprintln!("herdr-app: {message}");
+    eprintln!("synth-mux: {message}");
     2
 }
 
@@ -201,9 +204,9 @@ mod tests {
 
     #[test]
     fn a_second_launch_raises_the_running_window() {
-        let dir = std::env::temp_dir().join(format!("herdr-app-raise-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("synth-mux-raise-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("herdr-app.sock");
+        let path = dir.join("synth-mux.sock");
         // Nothing running: this launch opens its own window.
         assert!(!raise_running_at(&path));
         // One running: it gets asked to come to the front.

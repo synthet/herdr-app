@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 
@@ -135,9 +137,9 @@ test("palette offers only the themes that can show in the current appearance", (
     return view.rows().map((r: any) => r.e).filter((e: any) => e.name === "app.theme").map((e: any) => e.args.name);
   };
   dark = true;
+  // win98 is the Herdr 98 layout's own theme, so it isn't offered here.
   expect(offered()).toEqual(["graphite", "ink", "moss", "atom-one-dark"]);
   dark = false;
-  // win98 is the Herdr 98 layout's own theme, so it isn't offered here.
   expect(offered()).toEqual(["paper", "mine-light"]);
 });
 

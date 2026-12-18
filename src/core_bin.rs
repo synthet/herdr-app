@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Finding herdr-core (`hc`) on this machine. The app doesn't carry one: it
 //! uses the core people installed, or installs the core's own release.
 //!
@@ -22,10 +25,10 @@ pub fn install_cli_link() {
     if let Err(e) = std::thread::Builder::new().name("cli-link".into()).spawn(|| {
         let result = std::env::current_exe().and_then(|exe| cli_link::ensure(&crate::mods::home(), &exe));
         if let Err(e) = result {
-            tracing::warn!("cannot install herdr-app CLI link: {e}");
+            tracing::warn!("cannot install synth-mux CLI link: {e}");
         }
     }) {
-        tracing::warn!("cannot start herdr-app CLI setup: {e}");
+        tracing::warn!("cannot start synth-mux CLI setup: {e}");
     }
 }
 
@@ -485,7 +488,7 @@ mod tests {
 
     /// Folders under a fresh temp root, each holding the named (empty) programs.
     fn bin_dirs(test: &str, dirs: &[(&str, &[&str])]) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("herdr-app-core-path-{test}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("synth-mux-core-path-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for (dir, programs) in dirs {
             std::fs::create_dir_all(root.join(dir)).unwrap();

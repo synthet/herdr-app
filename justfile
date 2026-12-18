@@ -1,3 +1,5 @@
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 default:
@@ -41,9 +43,9 @@ pre-release: test docs-check
     echo; echo "Since $last:"; git log --oneline "$last"..HEAD
     echo
     if git diff --quiet "$last"..HEAD -- src/SKILL.md; then
-      echo "review: the agent manual (herdr-app --skill, src/SKILL.md) is unchanged since $last. Does it still match the changes above?"
+      echo "review: the agent manual (synth-mux --skill, src/SKILL.md) is unchanged since $last. Does it still match the changes above?"
     else
-      echo "review: the agent manual (herdr-app --skill) changed since $last. Read it once more."
+      echo "review: the agent manual (synth-mux --skill) changed since $last. Read it once more."
     fi
     echo "review: the mod guide (defaults/AGENTS.md), README.md and docs/ describe the changes above."
 
@@ -59,7 +61,7 @@ test-base *args:
 test:
     bun install --frozen-lockfile
     bun run test:scripts
-    cargo test --locked -p herdr-app -p herdr-shell
+    cargo test --locked -p synth-mux -p herdr-shell
     bash scripts/test-base
 
 [macos]
@@ -67,16 +69,16 @@ test:
 test:
     bun install --frozen-lockfile
     bun run test:scripts
-    cargo test --locked -p herdr-app -p herdr-shell
+    cargo test --locked -p synth-mux -p herdr-shell
 
 docs-generate: build
     bun scripts/docs.ts generate
 
 api-update:
-    cargo test --locked -p herdr-app --test api_lock update_api_baseline -- --ignored --nocapture
+    cargo test --locked -p synth-mux --test api_lock update_api_baseline -- --ignored --nocapture
 
 api-bless:
-    cargo test --locked -p herdr-app --test api_lock bless_api_baseline -- --ignored --nocapture
+    cargo test --locked -p synth-mux --test api_lock bless_api_baseline -- --ignored --nocapture
 
 docs-check: build
     bun test scripts/docs.test.ts

@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { test, expect, mock } from "bun:test";
 
 // What a click in the Settings window writes to settings.json, without a window or a core.
@@ -166,12 +168,12 @@ test.each([
         expect(contrastRatio(text, surface)).toBeGreaterThanOrEqual(4.5);
       }
     }
-  }
-  expect(settingsColors).toMatchObject(addColors);
   if (name === "Win98") {
     expect(settingsColors.card).toBe(theme.popover);
     expect(settingsColors.canvas).not.toBe(settingsColors.card);
   }
+  }
+  expect(settingsColors).toMatchObject(addColors);
 });
 
 function settled(invoke: (cx: unknown) => void) {

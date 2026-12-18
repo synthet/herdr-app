@@ -1,5 +1,7 @@
 #!/bin/bash
-# Points ~/.local/bin/herdr-app at this checkout's release build and adds the
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
+# Points ~/.local/bin/synth-mux at this checkout's release build and adds the
 # launcher entry with the Herdr icon. Re-run after moving the checkout.
 set -euo pipefail
 
@@ -9,18 +11,18 @@ cargo build --release --locked
 
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 mkdir -p "$HOME/.local/bin" "$data/applications" "$data/icons/hicolor/scalable/apps"
-ln -sfn "$PWD/target/release/herdr-app" "$HOME/.local/bin/herdr-app"
-cp assets/icons/herdr-ui-icon-clean.svg "$data/icons/hicolor/scalable/apps/herdr-app.svg"
-cat > "$data/applications/herdr-app.desktop" <<EOF
+ln -sfn "$PWD/target/release/synth-mux" "$HOME/.local/bin/synth-mux"
+cp assets/icons/synth-mux.svg "$data/icons/hicolor/scalable/apps/synth-mux.svg"
+cat > "$data/applications/synth-mux.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Herdr
+Name=Synth Mux
 Comment=Terminals and coding agents that keep running
-Exec=$HOME/.local/bin/herdr-app
-Icon=herdr-app
+Exec=$HOME/.local/bin/synth-mux
+Icon=synth-mux
 Terminal=false
 Categories=Development;
-StartupWMClass=herdr-app
+StartupWMClass=synth-mux
 EOF
 update-desktop-database "$data/applications" 2>/dev/null || true
 # A stale icon cache hides new icons until it's rebuilt.
@@ -29,4 +31,4 @@ update-desktop-database "$data/applications" 2>/dev/null || true
 # so a fresh install shows an empty page in the taskbar.
 command -v dbus-send >/dev/null 2>&1 &&
   dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
-echo "Installed herdr-app. Quit and reopen Herdr to use the new build."
+echo "Installed synth-mux. Quit and reopen Synth Mux to use the new build."

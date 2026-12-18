@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, updates } from "herdr";
@@ -24,7 +26,7 @@ export const updatesPage = {
     const u = updates();
     const a = u.app;
     const c = u.core;
-    // HERDR_APP_NO_UPDATE, or Herdr services off in Privacy.
+    // SYNTH_MUX_NO_UPDATE (off_because), or Herdr services off in Privacy.
     const offline = this.person?.herdr_services === false;
     const off = u.off_because || offline;
     const checks = !off && u.checks !== false;
@@ -49,7 +51,7 @@ export const updatesPage = {
           cx.notify();
         });
     const disabled = u.off_because
-      ? "Updates are turned off by HERDR_APP_NO_UPDATE."
+      ? "Updates are turned off by SYNTH_MUX_NO_UPDATE."
       : "Updates are off: Herdr services are off in Privacy.";
     const ready = !off && a.updates && a.ready;
     const staged = !ready ? null : u.mode === "auto"
@@ -63,7 +65,7 @@ export const updatesPage = {
     if (off) {
       app = [disabled, null];
     } else if (!a.updates) {
-      app = ["This build updates with git.", null];
+      app = ["Synth Mux updates with git. It never installs Herdr's app releases.", null];
     } else if (a.downloading) {
       app = [a.available ? `Downloading ${a.available}…` : "Downloading…", null];
     } else if (a.available || a.error) {
@@ -105,8 +107,8 @@ export const updatesPage = {
         }, cx, "updates")), "updates"),
         this.row(t, "Check for updates", result, check),
       ])))
-      .child(this.group(t, "Herdr", [
-        this.row(t, version("Herdr", a.version), [app[0], staged].filter(Boolean).join(" "), h_flex().max_w_full().flex_wrap().gap(8)
+      .child(this.group(t, "Synth Mux", [
+        this.row(t, version("Synth Mux", a.version), [app[0], staged].filter(Boolean).join(" "), h_flex().max_w_full().flex_wrap().gap(8)
           .child(this.button(t, "st-whats-new", "What's new", () => run("app.whats_new")))
           .when(Boolean(app[1]), (el) => el.child(app[1]))
           .when(Boolean(ready), (el) => el.child(action("st-app-update", "Restart to update", () => run("app.update"))))),

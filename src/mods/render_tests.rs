@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Shipped JS descriptions and native rendering regressions.
 use super::*;
 use gpui::TestAppContext;
@@ -1411,7 +1414,7 @@ fn settings_sections_and_updates(cx: &mut TestAppContext) {
     let mut p = props();
     p["section"] = json!("privacy");
     let tree = describe(cx, &staged, "frame/settings", true, p, updates("current", "current"), off).unwrap();
-    assert!(tree.contains("st-herdr-services") && tree.contains("Herdr sends nothing to herdr.dev"), "{tree}");
+    assert!(tree.contains("st-herdr-services") && tree.contains("Synth Mux sends nothing to herdr.dev"), "{tree}");
     assert!(tree.contains("Off: Herdr services are off."), "{tree}");
     let mut p = props();
     p["section"] = json!("updates");
@@ -1452,14 +1455,14 @@ fn settings_sections_and_updates(cx: &mut TestAppContext) {
         ("notify", "downloading", false, "Downloading 0.1.1…"),
         ("notify", "failed", false, "Try again"),
         ("notify", "ready", false, "Restart to update"),
-        ("off", "source", true, "Updates are turned off by HERDR_APP_NO_UPDATE."),
+        ("off", "source", true, "Updates are turned off by SYNTH_MUX_NO_UPDATE."),
     ] {
         let mut p = props();
         p["section"] = json!("updates");
         let mut u = updates(app, "current");
         u["mode"] = json!(mode);
         u["checked"] = Value::Null;
-        u["off_because"] = json!(disabled.then_some("HERDR_APP_NO_UPDATE"));
+        u["off_because"] = json!(disabled.then_some("SYNTH_MUX_NO_UPDATE"));
         let tree = describe(cx, &staged, "frame/settings", true, p, u, None).unwrap();
         assert!(tree.contains(expected), "updates/{mode}/{app}: {tree}");
         assert_eq!(tree.contains("st-check-updates"), !disabled, "{tree}");
@@ -1662,7 +1665,7 @@ fn local_state_and_overlay_initial_descriptions(cx: &mut TestAppContext) {
             Some(&format!("this.page = {page};")),
         )
         .unwrap();
-        let expected = ["Herdr runs your terminals in the background", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
+        let expected = ["Synth Mux runs your terminals in the background", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
         assert!(tree.contains(expected), "welcome page {page}: {tree}");
     }
     for query in ["settings", "no-such-command"] {

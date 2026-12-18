@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 sandbox() { bash scripts/sandbox "$@"; }
 case ${1:?setup, play or crop} in
@@ -19,7 +21,7 @@ case ${1:?setup, play or crop} in
     sleep 2
     # Apply the same setting as Look > Space marks without covering the sidebar.
     bun -e '
-      const file = `${process.env.HERDR_APP_HOME}/settings.json`;
+      const file = `${process.env.SYNTH_MUX_HOME}/settings.json`;
       const settings = await Bun.file(file).json();
       (settings.layouts ??= {}).main ??= {};
       settings.layouts.main.space_marks = "letter";

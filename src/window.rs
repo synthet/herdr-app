@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! The window. The chrome (`layouts/<name>.json`) is a tree of the locked
 //! primitives; a `{ "tab": "active" }` block shows the selected
 //! tab's terminals as it arranges them. Every visible part that isn't a
@@ -697,7 +700,7 @@ impl AppWindow {
             layout_file_ok: true,
             written_view: String::new(),
             person: settings::Person::default(),
-            notification_prefix: format!("herdr-app/{:x}/", SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default().as_nanos()),
+            notification_prefix: format!("synth-mux/{:x}/", SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default().as_nanos()),
             notification_actions: VecDeque::new(),
             reply: None,
             written_where: HashMap::new(),
@@ -791,7 +794,7 @@ impl AppWindow {
         w.publish_layout_options();
         w.show_layout_notes(window, cx);
         if let Some((n, gone)) = missing {
-            let note = json!({ "title": format!("{n} needs mods that aren't here"), "body": format!("Showing Herdr instead. Missing: {}. Your {n} layout file is still there.", gone.join(", ")), "level": "info", "timeout": 12000 });
+            let note = json!({ "title": format!("{n} needs mods that aren't here"), "body": format!("Showing Synth Mux instead. Missing: {}. Your {n} layout file is still there.", gone.join(", ")), "level": "info", "timeout": 12000 });
             w.open_overlay(mods::new_overlay_id(), json!({ "kind": "toast", "notification": note }), window, cx);
         }
 
@@ -959,7 +962,7 @@ impl AppWindow {
                     if failures == 3 && let (Some(message), Some(id)) = (message, notice.as_ref()) {
                         if this.update_in(cx, |this, window, cx| {
                             this.open_overlay(id.clone(), json!({"kind":"toast", "notification":{
-                                "title":message, "body":"Herdr will reconnect automatically. Your last layout is kept.", "level":"warning"
+                                "title":message, "body":"Synth Mux will reconnect automatically. Your last layout is kept.", "level":"warning"
                             }}), window, cx);
                         }).is_err() { return; }
                     }
@@ -1467,7 +1470,7 @@ impl AppWindow {
     /// What installing layouts kept of the person's own, as toasts.
     fn show_layout_notes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for clone in mods::take_sync_notes() {
-            let n = json!({ "title": format!("Your edits are in {clone}"), "body": "Herdr's own layouts and mods can't be changed: clone one to make it yours.", "level": "info", "timeout": 12000 });
+            let n = json!({ "title": format!("Your edits are in {clone}"), "body": "Synth Mux's own layouts and mods can't be changed: clone one to make it yours.", "level": "info", "timeout": 12000 });
             self.open_overlay(mods::new_overlay_id(), json!({ "kind": "toast", "notification": n }), window, cx);
         }
     }
@@ -2135,7 +2138,7 @@ impl AppWindow {
     fn load(&self, inst: Instance, window: &mut Window, cx: &mut Context<Self>) -> Copy {
         let mut copy = Copy { inst, id: 0, root: None, _watch: None, error: None };
         let (Some(runtime), Some(folder)) = (&self.runtime, self.view_mod(&copy.inst.name)) else {
-            copy.error = Some(format!("no mod folder ~/.config/herdr-app/mods/{}", copy.inst.name));
+            copy.error = Some(format!("no mod folder ~/.config/synth-mux/mods/{}", copy.inst.name));
             return copy;
         };
         copy.id = mods::prepare_load(&copy.inst);
@@ -2933,7 +2936,7 @@ impl AppWindow {
             Some(slot) if slot.available => Ok(()),
             Some(slot) => Err(slot.error.clone().unwrap_or_else(|| "This machine's layout is unavailable. Try again when it reconnects.".into())),
             None => Err(match machine {
-                Some(m) => format!("Herdr has no machine called {m}. See hc machine ls; machines added with --temp stay out of Herdr."),
+                Some(m) => format!("Synth Mux has no machine called {m}. See hc machine ls; machines added with --temp stay out of Synth Mux."),
                 None => "This machine's layout is unavailable. Try again when it reconnects.".into(),
             }),
         }
@@ -3519,7 +3522,7 @@ impl AppWindow {
                 return json!({ "ok": true });
             }
             tracing::warn!("unknown command {name:?}");
-            return json!({ "error": format!("unknown command {name:?}: see `herdr-app commands`; a mod's are <mod>.<command> and need the mod loaded") });
+            return json!({ "error": format!("unknown command {name:?}: see `synth-mux commands`; a mod's are <mod>.<command> and need the mod loaded") });
         };
         if let Err(error) = crate::commands::validate_args(command, &args) {
             return json!({ "error": error });
@@ -4081,7 +4084,7 @@ impl AppWindow {
                     Err(e) => return self.fail(format!("layout: {e}")),
                 };
                 if layout_sync::without_clicks(&self.chrome, &n) != self.chrome {
-                    return self.fail("Only supported click/look fields can change on Herdr's own layouts: clone one for other changes");
+                    return self.fail("Only supported click/look fields can change on Synth Mux's own layouts: clone one for other changes");
                 }
                 let mut state = layout_sync::State::between(&self.file_chrome, &n);
                 if n.look.theme == self.chrome.look.theme {
@@ -4146,7 +4149,7 @@ impl AppWindow {
             "layout.reset" => {
                 let name = Self::owned(a, "name").unwrap_or_else(|| self.layout_name.clone());
                 let Some((_, text)) = LAYOUTS.iter().find(|(n, _)| *n == name) else {
-                    return self.fail(format!("{name:?} isn't a layout Herdr ships"));
+                    return self.fail(format!("{name:?} isn't a layout Synth Mux ships"));
                 };
                 // Theirs is kept under a name nothing else has (never over an older one).
                 if layout_path(&name).exists() {
@@ -4226,7 +4229,7 @@ impl AppWindow {
             }
             "app.check_updates" | "app.download_update" => {
                 if crate::update::disabled_by_env() {
-                    return self.fail("updates are disabled by HERDR_APP_NO_UPDATE");
+                    return self.fail("updates are disabled by SYNTH_MUX_NO_UPDATE");
                 }
                 let result = if name == "app.check_updates" { crate::update::check_now() } else { crate::update::download() };
                 if let Err(error) = result {
@@ -4236,7 +4239,7 @@ impl AppWindow {
             "app.test_notification" => cx.show_system_notification(crate::alert::test_notification()),
             "app.update_core" => {
                 if crate::update::disabled_by_env() {
-                    return self.fail("updates are disabled by HERDR_APP_NO_UPDATE");
+                    return self.fail("updates are disabled by SYNTH_MUX_NO_UPDATE");
                 }
                 if !crate::privacy::herdr_services() {
                     return self.fail(crate::privacy::OFF);
@@ -4285,20 +4288,20 @@ impl AppWindow {
                 let updating = name == "app.update";
                 if updating {
                     if crate::update::disabled_by_env() {
-                        return self.fail("updates are disabled by HERDR_APP_NO_UPDATE");
+                        return self.fail("updates are disabled by SYNTH_MUX_NO_UPDATE");
                     }
                     match crate::update::apply(crate::update::Apply::Explicit) {
                         Ok(true) => {}
                         Ok(false) => return self.fail("no update is ready yet"),
                         Err(error) => {
-                            let reason = format!("Couldn't replace Herdr's files: {error}.");
-                            return self.fail(if cfg!(windows) { format!("Close Herdr's terminals (or restart Windows) and try again. {reason}") } else { reason });
+                            let reason = format!("Couldn't replace Synth Mux's files: {error}.");
+                            return self.fail(if cfg!(windows) { format!("Close Synth Mux's terminals (or restart Windows) and try again. {reason}") } else { reason });
                         }
                     }
                     self.drain_documents(window, cx);
                 }
                 if !crate::update::relaunch() && !updating {
-                    return self.fail("cannot restart Herdr; close and reopen it to switch");
+                    return self.fail("cannot restart Synth Mux; close and reopen it to switch");
                 }
                 cx.quit();
             }
@@ -4723,7 +4726,7 @@ impl AppWindow {
             Request::Run { name, args } => self.run(&name, args, window, cx),
             Request::OpenOverlay { id, spec } => self.open_overlay(id, spec, window, cx),
             Request::CloseOverlay { id } => self.close_overlay(&id, window, cx),
-            Request::SetWindowTitle(title) => window.set_window_title(title.as_deref().unwrap_or("Herdr")),
+            Request::SetWindowTitle(title) => window.set_window_title(title.as_deref().unwrap_or("Synth Mux")),
             Request::SetBadge(text) => crate::badge::set(text.as_deref()),
             Request::SystemNotify(notification) => cx.show_system_notification(notification),
             Request::WithdrawSystemNotification(tag) => cx.dismiss_system_notification(&tag).detach(),
@@ -4787,7 +4790,7 @@ impl AppWindow {
         json!({ "error": "expected { do }, { ls }, { commands } or { status }" })
     }
 
-    /// Spaces, their tabs and terminals, for `herdr-app ls`. Sub-agents are listed
+    /// Spaces, their tabs and terminals, for `synth-mux ls`. Sub-agents are listed
     /// under the terminal that started them.
     fn world(&self) -> Value {
         let m = &self.model;
@@ -5497,7 +5500,7 @@ impl AppWindow {
                 .text_xs()
                 .text_color(c("blocked"))
                 .overflow_y_scroll()
-                .child(format!("{} did not load:\n\n{}\n\nFix the files; Herdr retries on save.", inst.name, error.as_deref().unwrap_or("?")))
+                .child(format!("{} did not load:\n\n{}\n\nFix the files; Synth Mux retries on save.", inst.name, error.as_deref().unwrap_or("?")))
                 .into_any_element(),
             None => div().into_any_element(),
         }
@@ -5899,10 +5902,10 @@ impl AppWindow {
         let ready = crate::update::ready();
         let available = crate::update::available_for_notification();
         match (ready, available, core) {
-            (Some(a), _, Some(c)) => Some(format!("Herdr {a} is ready · herdr-core {c} is available")),
-            (Some(a), _, None) => Some(format!("Herdr {a} is ready")),
-            (None, Some(a), Some(c)) => Some(format!("Herdr {a} and herdr-core {c} are available")),
-            (None, Some(a), None) => Some(format!("Herdr {a} is available")),
+            (Some(a), _, Some(c)) => Some(format!("Synth Mux {a} is ready · herdr-core {c} is available")),
+            (Some(a), _, None) => Some(format!("Synth Mux {a} is ready")),
+            (None, Some(a), Some(c)) => Some(format!("Synth Mux {a} and herdr-core {c} are available")),
+            (None, Some(a), None) => Some(format!("Synth Mux {a} is available")),
             (None, None, Some(c)) => Some(format!("herdr-core {c} is available")),
             (None, None, None) => None,
         }
@@ -7255,7 +7258,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home);
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("window::tests::{name}"), "--nocapture", "--test-threads=1"])
-            .env("HERDR_APP_HOME", &home)
+            .env("SYNTH_MUX_HOME", &home)
             .env("HERDR_TEST_WINDOW", name)
             .envs(env.iter().copied())
             .output()
@@ -8423,7 +8426,7 @@ export default class extends View {
 }
 "#;
         cx.update(|cx| {
-            cx.set_app_identity("dev.herdr.test", "Herdr");
+            cx.set_app_identity("io.github.synthet.synthmux.test", "Synth Mux");
             super::follow_notification_clicks(cx);
         });
         // Clicked in Notification Center while Herdr wasn't running.
@@ -9602,7 +9605,7 @@ export default class Probe extends View {
             cx.window_title()
         };
         assert_eq!(title(json!("acorn"), cx).as_deref(), Some("acorn"));
-        assert_eq!(title(json!(null), cx).as_deref(), Some("Herdr"));
+        assert_eq!(title(json!(null), cx).as_deref(), Some("Synth Mux"));
     }
 
     include!("window/pane_size_tests.rs");

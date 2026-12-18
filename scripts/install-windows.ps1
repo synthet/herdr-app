@@ -1,5 +1,7 @@
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 # Builds this checkout and installs it for the current Windows user.
-function Install-HerdrAppFiles($Binary, $Icon, $Destination) {
+function Install-SynthMuxFiles($Binary, $Icon, $Destination) {
     $ErrorActionPreference = "Stop"
     $Destination = [IO.Path]::GetFullPath($Destination)
     $stage = "$Destination.install-$([guid]::NewGuid().ToString('N'))"
@@ -7,8 +9,8 @@ function Install-HerdrAppFiles($Binary, $Icon, $Destination) {
     $installed = $false
     try {
         New-Item -ItemType Directory -Path $stage -Force | Out-Null
-        Copy-Item -LiteralPath $Binary -Destination "$stage\herdr-app.exe"
-        Copy-Item -LiteralPath $Icon -Destination "$stage\herdr-app.svg"
+        Copy-Item -LiteralPath $Binary -Destination "$stage\synth-mux.exe"
+        Copy-Item -LiteralPath $Icon -Destination "$stage\synth-mux.svg"
         Copy-Item -LiteralPath "$PSScriptRoot\..\distribution\uninstall.ps1" -Destination $stage
         # Renaming the folder leaves an already running app alive.
         if (Test-Path -LiteralPath $Destination) {
@@ -34,7 +36,7 @@ function Install-HerdrAppFiles($Binary, $Icon, $Destination) {
         }
         if ($installed -and (Test-Path -LiteralPath $backup)) {
             try { Remove-Item -LiteralPath $backup -Recurse -Force }
-            catch { Write-Warning "Previous build remains at $backup. Remove it after quitting Herdr." }
+            catch { Write-Warning "Previous build remains at $backup. Remove it after quitting Synth Mux." }
         }
     }
 }
@@ -48,18 +50,18 @@ if ($env:OS -ne "Windows_NT") { throw "This installer requires Windows." }
 Push-Location "$PSScriptRoot\.."
 try {
     cargo build --release --locked --target-dir target
-    if ($LASTEXITCODE) { throw "Herdr build failed (exit $LASTEXITCODE)." }
-    $dir = Join-Path $env:LOCALAPPDATA "Programs\herdr-app"
-    Install-HerdrAppFiles "target\release\herdr-app.exe" "assets\icons\herdr-ui-icon-clean.svg" $dir
-    $version = cargo pkgid --locked -p herdr-app
-    if ($LASTEXITCODE) { throw "Could not read Herdr's package version (exit $LASTEXITCODE)." }
+    if ($LASTEXITCODE) { throw "Synth Mux build failed (exit $LASTEXITCODE)." }
+    $dir = Join-Path $env:LOCALAPPDATA "Programs\synth-mux"
+    Install-SynthMuxFiles "target\release\synth-mux.exe" "assets\icons\synth-mux.svg" $dir
+    $version = cargo pkgid --locked -p synth-mux
+    if ($LASTEXITCODE) { throw "Could not read Synth Mux's package version (exit $LASTEXITCODE)." }
 } finally {
     Pop-Location
 }
 
-$menu = Join-Path ([Environment]::GetFolderPath("Programs")) "Herdr.lnk"
+$menu = Join-Path ([Environment]::GetFolderPath("Programs")) "Synth Mux.lnk"
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
-$link.TargetPath = Join-Path $dir "herdr-app.exe"
+$link.TargetPath = Join-Path $dir "synth-mux.exe"
 $link.WorkingDirectory = $env:USERPROFILE
 $link.Description = "Terminals and coding agents that keep running"
 $link.Save()
@@ -72,12 +74,12 @@ try {
     if (-not $listed) {
         $kind = if ($key.GetValueNames() -contains "Path") { $key.GetValueKind("Path") } else { [Microsoft.Win32.RegistryValueKind]::ExpandString }
         $key.SetValue("Path", $(if ($raw) { "$($raw.TrimEnd(';'));$dir" } else { $dir }), $kind)
-        [Environment]::SetEnvironmentVariable("HERDR_INSTALLING", "1", "User")
-        [Environment]::SetEnvironmentVariable("HERDR_INSTALLING", $null, "User")
+        [Environment]::SetEnvironmentVariable("SYNTH_MUX_INSTALLING", "1", "User")
+        [Environment]::SetEnvironmentVariable("SYNTH_MUX_INSTALLING", $null, "User")
     }
 } finally {
     $key.Close()
 }
 if (($env:Path -split ";") -notcontains $dir) { $env:Path += ";$dir" }
-Register-HerdrUninstall $dir ($version -replace '^.*#(?:.*@)?', '')
-Write-Host "Installed herdr-app. Quit and reopen Herdr to use the new build."
+Register-SynthMuxUninstall $dir ($version -replace '^.*#(?:.*@)?', '')
+Write-Host "Installed synth-mux. Quit and reopen Synth Mux to use the new build."

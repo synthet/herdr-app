@@ -1,4 +1,7 @@
-//! ~/.config/herdr-app/keys.json: string or object actions, reloaded live.
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
+//! ~/.config/synth-mux/keys.json: string or object actions, reloaded live.
 //!
 //! ```json
 //! {
@@ -261,7 +264,7 @@ pub fn parse(text: &str, cx: &App) -> Result<Vec<KeyBinding>, String> {
                 }
             }
             if keys == ESCAPE_HATCH {
-                problems.push(format!("{ESCAPE_HATCH} is reserved for resetting Herdr"));
+                problems.push(format!("{ESCAPE_HATCH} is reserved for resetting Synth Mux"));
                 continue;
             }
             let action: Box<dyn gpui::Action> = if let Binding::Object(value) = action {

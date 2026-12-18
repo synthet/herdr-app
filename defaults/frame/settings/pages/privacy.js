@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { telemetry } from "herdr";
@@ -40,8 +42,8 @@ export const privacyPage = {
   herdrServices(t) {
     const on = this.person.herdr_services !== false;
     const about = on
-      ? "Herdr connects to herdr.dev to check for and download updates, show What's New media, install or update herdr-core, and send usage data (if on)."
-      : "Herdr sends nothing to herdr.dev: no update checks or downloads, no What's New media, no herdr-core installs or updates, no usage data.";
+      ? "Synth Mux connects to herdr.dev only to install or update herdr-core when you ask."
+      : "Synth Mux sends nothing to herdr.dev, so it can't install or update herdr-core.";
     return this.group(t, "Herdr services", [
       this.row(
           t,
@@ -65,12 +67,14 @@ export const privacyPage = {
     const at = (secs) => new Date(secs * 1000).toLocaleString();
     const why = !services
       ? "Off: Herdr services are off."
-      : s?.off_because ? `Off for now: ${s.off_because} is set where Herdr started.` : null;
+      : s?.off_because ? `Off for now: ${s.off_because} is set where Synth Mux started.` : null;
+    // Synth Mux has no usage-data server: without one, counts stay here.
+    const local = Boolean(s) && !s.sends;
     const rows = [
       this.row(
           t,
-          "Share anonymous usage data",
-          why ?? "Once a day: which agents and features you use, how many spaces and tabs, your system and Herdr's version. Never what's in your terminals, never names of files, folders or projects.",
+          local ? "Keep usage counts on this computer" : "Share anonymous usage data",
+          why ?? (local ? "Which agents and features you use, and how many spaces and tabs. They are never sent. Turn this off to delete them." : "Once a day: which agents and features you use, how many spaces and tabs, your system and Synth Mux's version. Never what's in your terminals, never names of files, folders or projects."),
           this.toggle(t, "st-telemetry", on, services ? (_e, cx) =>
             this.change((p) => {
               if (on) p.telemetry = false;
@@ -81,8 +85,8 @@ export const privacyPage = {
       ),
       this.row(
           t,
-          "What we send",
-          s && !s.sends ? "This build never sends: it's built from source. You can still see what a release would send." : "Exactly what leaves your computer, word for word.",
+          local ? "What we count" : "What we send",
+          local ? "Exactly what is kept, word for word." : "Exactly what leaves your computer, word for word.",
           this.button(t, "st-telemetry-show", this.showData ? "Hide" : "Show", (_e, cx) => {
             this.showData = !this.showData;
             cx.notify();
@@ -91,8 +95,8 @@ export const privacyPage = {
     ];
     if (!this.showData) return this.group(t, "Usage data", rows);
     if (!s?.enabled) return this.group(t, "Usage data", rows, "Nothing is collected or sent while it's off.");
-    rows.push(...s.queued.map((r, i) => this.report(t, `st-tq-${i}`, `Waiting to send: ${r.day}`, "Sent as is, soon.", r)));
-    if (s.draft) rows.push(this.report(t, "st-td", "Today so far", "A draft: it changes until the day ends (UTC), then goes out once.", s.draft));
+    rows.push(...s.queued.map((r, i) => this.report(t, `st-tq-${i}`, local ? `Finished day: ${r.day}` : `Waiting to send: ${r.day}`, local ? "Kept here for a week, then deleted." : "Sent as is, soon.", r)));
+    if (s.draft) rows.push(this.report(t, "st-td", "Today so far", local ? "It changes until the day ends (UTC)." : "A draft: it changes until the day ends (UTC), then goes out once.", s.draft));
     if (s.last_sent) rows.push(this.report(t, "st-tl", `Last sent: ${s.last_sent.report.day}`, `Sent ${at(s.last_sent.at)}.`, s.last_sent.report));
     return this.group(t, "Usage data", rows);
   },

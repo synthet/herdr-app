@@ -1,8 +1,11 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Running "This computer" inside a WSL distribution on Windows.
 //!
 //! When `wsl` is set in `settings.json` on Windows, `herdr-core` (`hc`), local
 //! terminals, and local mod commands run inside that distribution via `wsl.exe`
-//! while `herdr-app` itself and `~/.config/herdr-app` stay on the Windows host.
+//! while `synth-mux` itself and `~/.config/synth-mux` stay on the Windows host.
 
 use std::collections::VecDeque;
 use std::ffi::OsStr;
@@ -363,14 +366,14 @@ pub fn keep_awake(start: bool) {
     let script = r#"
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$lock = [Threading.Mutex]::new($false, 'Local\HerdrAppWslKeepAwake')
+$lock = [Threading.Mutex]::new($false, 'Local\SynthMuxWslKeepAwake')
 if (!$lock.WaitOne(5000)) { return }
 try {
     $distro = $env:HERDR_WSL_DISTRO
     if ($distro -match '[\s"]') {
         $distro = '"' + ($distro -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
     }
-    $arguments = '-d ' + $distro + ' --exec sh -c "exec tail -f /dev/null" herdr-app-keep-awake'
+    $arguments = '-d ' + $distro + ' --exec sh -c "exec tail -f /dev/null" synth-mux-keep-awake'
     $session = (Get-Process -Id $PID).SessionId
     $keepers = Get-CimInstance Win32_Process -Filter "Name = 'wsl.exe' AND SessionId = $session" |
         Where-Object { $_.CommandLine -and $_.CommandLine.TrimEnd().EndsWith(" $arguments", [StringComparison]::OrdinalIgnoreCase) }
@@ -775,7 +778,7 @@ mod tests {
             assert!(save(&path, "bad", None).is_err());
             assert_eq!(std::fs::read_to_string(&path).unwrap(), "new\0日本語\n");
         }
-        assert!(!std::fs::read_dir(&root).unwrap().any(|p| p.unwrap().file_name().to_string_lossy().starts_with(".herdr-app-write")));
+        assert!(!std::fs::read_dir(&root).unwrap().any(|p| p.unwrap().file_name().to_string_lossy().starts_with(".synth-mux-write")));
         std::fs::remove_dir_all(root).unwrap();
     }
 

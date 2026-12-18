@@ -1,4 +1,7 @@
-//! Mods: folders of JavaScript under ~/.config/herdr-app/mods that agents write and
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Mods: folders of JavaScript under ~/.config/synth-mux/mods that agents write and
 //! Herdr runs live (gpui-shell), plus the `herdr` module they import.
 
 use crate::{layout::Node, links};
@@ -42,7 +45,7 @@ thread_local! {
     static CHECKING: Cell<bool> = const { Cell::new(false) };
 }
 
-/// True while `herdr-app check` loads a mod: `init()` runs there with live
+/// True while `synth-mux check` loads a mod: `init()` runs there with live
 /// exec and write capabilities, so mods can see it (`herdr.checking()`) and
 /// those side effects warn.
 fn checking() -> bool {
@@ -61,11 +64,11 @@ pub fn note_fonts(cx: &gpui::App) {
     *FONTS.lock().unwrap() = names;
 }
 
-/// The app's home: `$HERDR_APP_HOME` (tests, experiments), else
-/// `$XDG_CONFIG_HOME/herdr-app`, else `~/.config/herdr-app`, on every OS.
+/// The app's home: `$SYNTH_MUX_HOME` (tests, experiments), else
+/// `$XDG_CONFIG_HOME/synth-mux`, else `~/.config/synth-mux`, on every OS.
 pub fn app_dir() -> PathBuf {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| os_home().join(".config")).join("herdr-app"))
+    env("SYNTH_MUX_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| os_home().join(".config")).join("synth-mux"))
 }
 
 pub fn mods_dir() -> PathBuf {
@@ -560,7 +563,7 @@ pub enum Request {
     Refresh,
     /// Copies whose reads changed re-render (`snapshot_changed`).
     Changed,
-    /// From `herdr-app do` / `herdr-app status` (control.rs); answer on `reply`.
+    /// From `synth-mux do` / `synth-mux status` (control.rs); answer on `reply`.
     Control { cmd: Value, reply: std::sync::mpsc::Sender<Value> },
 }
 
@@ -1630,12 +1633,12 @@ fn module(inst: Instance, copy: u64) -> HostModule {
         })
         .async_function("nextCommand", move |_| {
             let rx = commands.clone();
-            Ok(async move { rx.recv().await.map(HostValue::Str).map_err(|_| HostError::new("herdr-app is shutting down")) })
+            Ok(async move { rx.recv().await.map(HostValue::Str).map_err(|_| HostError::new("synth-mux is shutting down")) })
         })
         .async_function("nextSystemNotificationClick", move |_| {
             let rx = clicks.get_or_init(|| crate::alert::listen(&click_mod)).clone();
             Ok(async move {
-                let tag = rx.recv().await.map_err(|_| HostError::new("herdr-app is shutting down"))?;
+                let tag = rx.recv().await.map_err(|_| HostError::new("synth-mux is shutting down"))?;
                 Ok(HostObject::new().field("tag", tag).into())
             })
         });
@@ -2386,7 +2389,7 @@ mod tests {
 
     #[test]
     fn an_added_file_makes_a_shipped_mod_edited() {
-        let dir = std::env::temp_dir().join(format!("herdr-app-shipped-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("synth-mux-shipped-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("icons")).unwrap();
         std::fs::write(dir.join("main.js"), "a").unwrap();
@@ -2558,7 +2561,7 @@ mod tests {
 
     #[test]
     fn default_mods_restore_shipped_and_move_edits_to_clones() {
-        let root = std::env::temp_dir().join(format!("herdr-app-sync-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("synth-mux-sync-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let (mods, record) = (root.join("mods"), root.join("installed.json"));
         let read = |p: &str| std::fs::read_to_string(mods.join(p)).unwrap_or_default();

@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Live settings and the resolved layout look, including persisted app zoom.
 //!
 //! A theme is a palette plus optional color overrides: a built-in preset
@@ -14,7 +17,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Mutex;
 
-/// A terminal palette, as herdr-app shipped them.
+/// A terminal palette, as synth-mux shipped them.
 #[derive(Clone)]
 struct Palette {
     background: u32,
@@ -126,9 +129,6 @@ const PREVIOUS_THEMES: &[(&str, &str)] = &[
   "cursor": "#abb2bf",
   "ansi": [
     "#21252b", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf",
-    "#767676", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf"
-  ]
-}
 "##),
     ("win98", r##"{
   "background": "#ffffff",
@@ -158,6 +158,9 @@ const PREVIOUS_THEMES: &[(&str, &str)] = &[
     "idle": "#808080",
     "unknown": "#808080"
   }
+}
+    "#767676", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf"
+  ]
 }
 "##),
 ];
@@ -583,7 +586,7 @@ pub struct Settings {
 
 /// Attention sounds: when an agent needs you, and when one finished while you
 /// weren't looking. `done` / `blocked`: an MP3 file instead of the bundled one
-/// (absolute, or relative to ~/.config/herdr-app).
+/// (absolute, or relative to ~/.config/synth-mux).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sounds {
