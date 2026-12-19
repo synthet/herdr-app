@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Looks for new Herdr commits once a week and shows what merging them would
+# involve (fork/README.md). It changes nothing. When there is something to merge
+# the run fails on purpose: GitHub then emails the owner.
+name: upstream
+
+on:
+  schedule:
+    - cron: "17 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  new-commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with Herdr
+        shell: bash
+        run: |
+          python3 scripts/fork.py status | tee status.txt
+          { echo '~~~text'; cat status.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -qx 'nothing new upstream' status.txt; then
+            echo "::error title=Herdr has new commits::Merge them with scripts/fork.py. The steps are in fork/README.md."
+            exit 1
+          fi

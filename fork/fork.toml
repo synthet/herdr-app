@@ -96,6 +96,7 @@ comments = false
 "README.md" = ['Herdr']
 "CONTRIBUTING.md" = ['Herdr']
 "SECURITY.md" = ['Herdr']
+".github/workflows/upstream.yml" = ['Herdr']
 "AGENTS.md" = ['Herdr']
 "docs/security.md" = ['Herdr']
 ".github/ISSUE_TEMPLATE/**" = ['Herdr']
