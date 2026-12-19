@@ -18,6 +18,9 @@ python scripts/fork.py finish      # check it all, then commit the merge
 `python3`. It needs Python 3.11 and git 2.40 or newer.
 `status` changes no files. Little and often is easier than a big merge.
 
+Every Monday `.github/workflows/upstream.yml` runs `status`. The run fails when Herdr
+has new commits, so that GitHub emails the owner; its summary shows what would conflict.
+
 ## Why not plain git merge
 
 Most of the fork's changes are names. To git, `name = "synth-mux"` next to
