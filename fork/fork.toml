@@ -247,3 +247,12 @@ forbid = [{ paths = ["src/**", "defaults/**", "distribution/**", "build.rs"], pa
   "src/core_bin.rs", "src/setup.rs", "src/update.rs", "src/update_notes.rs", "src/vt.rs",
   "defaults/AGENTS.md", "defaults/frame/settings/pages/herd.js", "distribution/install.sh", "distribution/install.ps1",
 ] }]
+
+[[delta]]
+id = "intel-mac-check"
+why = "Herdr passes lipo its arguments in the wrong order, so the Intel Mac build always fails its check. Drop this entry once Herdr fixes it."
+files = [".github/workflows/release.yml"]
+require = [
+  { file = ".github/workflows/release.yml", text = 'lipo "$bin" -verify_arch x86_64' },
+  { file = ".github/workflows/release.yml", text = 'lipo "$bin" -verify_arch arm64' },
+]
