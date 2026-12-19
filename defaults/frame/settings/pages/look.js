@@ -1,10 +1,12 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Popup } from "gpui-base";
 import { run, theme, themes, fonts, settings, layout, layoutOptions, unavailableLayoutOptions, layouts, shared, appHome, readTextFile } from "herdr";
 
 const I = (name) => `frame/settings/${name}.svg`;
 
-const LOOKS = { main: "Herdr", terminals: "Terminals", win98: "Herdr 98" };
+const LOOKS = { main: "Synth Mux", terminals: "Terminals", "zed-like": "Zed style", "warp-like": "Warp style" };
 const APPEARANCES = [
   [null, "System"],
   ["light", "Light"],
@@ -234,7 +236,7 @@ export const lookPage = {
       .flex_wrap()
       .gap(6)
       .children(
-        // A theme named like a layout (themes/win98.json) is that layout's own.
+        // A theme named like a layout (themes/zed-like.json) is that layout's own.
         themes()
           .filter((x) => Boolean(x.light) === light && (x.name === shared("layout") || !layouts().includes(x.name)))
           .map(({ name, colors: c }) => {

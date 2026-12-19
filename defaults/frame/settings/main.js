@@ -1,6 +1,8 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { theme, settings, updates, props, run, closeOverlay, nextCommand, window } from "herdr";
+import { theme, settings, updates, props, closeOverlay, nextCommand, window } from "herdr";
 import { MONO, palette, ui } from "./ui.js";
 import { store } from "./store.js";
 import { lookPage } from "./pages/look.js";
@@ -148,15 +150,7 @@ export default class Settings extends View {
             .child(svg("frame/settings/" + icon + ".svg").size(14).flex_none().text_color(selected ? t.foreground : t.dim))
             .child(div().flex_1().min_w(0).truncate().text_size(13).child(title))
             .when(id === "updates" && waiting, el => el.child(div().w(7).h(7).flex_none().rounded_full().bg(t.accent)));
-        }))
-        .child(div().flex_1())
-        .child(div().mt(8).pt(6).border_t(1).border_color(t.subtleBorder)
-          .child(h_flex().id("st-feedback").h(28).px(9).gap(8).items_center().rounded(6)
-            .text_size(12).text_color(t.dim).cursor_pointer().role("button")
-            .hover(s => s.bg(t.navHover).text_color(t.foreground))
-            .on_click(() => run("app.feedback"))
-            .child(svg("frame/welcome/messages.svg").size(13))
-            .child("Send feedback")))));
+        }))));
   }
 
   render(cx) {

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 # Linux UI regression: paste/copy follow a peek's keyboard focus, not its source pane.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export HERDR_APP_SANDBOX="peek-paste-test-$$"
-root="/var/tmp/herdr-app-$HERDR_APP_SANDBOX"
+export SYNTH_MUX_SANDBOX="peek-paste-test-$$"
+root="/var/tmp/synth-mux-$SYNTH_MUX_SANDBOX"
 sandbox() { scripts/sandbox "$@"; }
 trap 'sandbox down' EXIT
 sandbox up

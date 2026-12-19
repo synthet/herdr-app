@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Live settings and the resolved layout look, including persisted app zoom.
 //!
 //! A theme is a palette plus optional color overrides: a built-in preset
@@ -14,7 +17,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Mutex;
 
-/// A terminal palette, as herdr-app shipped them.
+/// A terminal palette, as synth-mux shipped them.
 #[derive(Clone)]
 struct Palette {
     background: u32,
@@ -96,9 +99,10 @@ fn preset(name: &str) -> Option<&'static Palette> {
 /// The shipped theme files (defaults/themes), written to `themes/` when missing.
 const THEMES: &[(&str, &str)] = &[
     ("atom-one-dark", include_str!("../defaults/themes/atom-one-dark.json")),
-    ("win98", include_str!("../defaults/themes/win98.json")),
+    ("warp-like", include_str!("../defaults/themes/warp-like.json")),
+    ("zed-like", include_str!("../defaults/themes/zed-like.json")),
 ];
-pub const SHIPPED_THEMES: &[&str] = &["atom-one-dark", "win98"];
+pub const SHIPPED_THEMES: &[&str] = &["atom-one-dark", "warp-like", "zed-like"];
 
 /// `themes/<name>.json`: a palette, plus `colors` overrides like settings.json's.
 #[derive(Deserialize)]
@@ -128,36 +132,6 @@ const PREVIOUS_THEMES: &[(&str, &str)] = &[
     "#21252b", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf",
     "#767676", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#abb2bf"
   ]
-}
-"##),
-    ("win98", r##"{
-  "background": "#ffffff",
-  "foreground": "#c0c0c0",
-  "selection": "#000080",
-  "cursor": "#c0c0c0",
-  "ansi": [
-    "#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa",
-    "#555555", "#ff5555", "#55ff55", "#ffff55", "#5555ff", "#ff55ff", "#55ffff", "#ffffff"
-  ],
-  "colors": {
-    "foreground": "#000000",
-    "surface": "#c0c0c0",
-    "popover": "#c0c0c0",
-    "raised": "#dfdfdf",
-    "hover": "#dfdfdf",
-    "border": "#808080",
-    "input": "#ffffff",
-    "muted": "#404040",
-    "dim": "#808080",
-    "accent": "#000080",
-    "accent_foreground": "#ffffff",
-    "ring": "#000000",
-    "working": "#808000",
-    "blocked": "#ff0000",
-    "done": "#0000ff",
-    "idle": "#808080",
-    "unknown": "#808080"
-  }
 }
 "##),
 ];
@@ -405,6 +379,9 @@ pub struct Person {
     /// Anonymous usage data (telemetry.rs). On unless set to false.
     #[serde(skip_serializing_if = "is_true")]
     pub telemetry: bool,
+    /// Everything the app itself sends to herdr.dev (privacy.rs). On unless set to false.
+    #[serde(skip_serializing_if = "is_true")]
+    pub herdr_services: bool,
     /// Allow terminal programs (including remote ones) to copy text locally.
     #[serde(skip_serializing_if = "is_true")]
     pub clipboard_write: bool,
@@ -502,6 +479,7 @@ impl Default for Person {
             terminal_scroll_speed: 1.0,
             ui_font: None,
             telemetry: true,
+            herdr_services: true,
             clipboard_write: true,
             copy_on_select: true,
             pane_scrollbars: true,
@@ -579,7 +557,7 @@ pub struct Settings {
 
 /// Attention sounds: when an agent needs you, and when one finished while you
 /// weren't looking. `done` / `blocked`: an MP3 file instead of the bundled one
-/// (absolute, or relative to ~/.config/herdr-app).
+/// (absolute, or relative to ~/.config/synth-mux).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sounds {
@@ -816,6 +794,15 @@ pub fn telemetry_setting(person: &Result<Person, String>) -> bool {
     }
 }
 
+/// The value of settings.json's own `herdr_services`, read even when the file
+/// has another problem: an explicit `false` always counts.
+pub fn herdr_services_setting(person: &Result<Person, String>) -> bool {
+    match person {
+        Ok(p) => p.herdr_services,
+        Err(_) => raw_setting("herdr_services").unwrap_or(true),
+    }
+}
+
 /// Honor an update choice even if another setting is invalid. Keep the current
 /// mode on reload if the update choice can't be read.
 pub fn updates_setting(person: &Result<Person, String>) -> Option<UpdateMode> {
@@ -1020,7 +1007,7 @@ pub fn note_fonts(names: Vec<String>) {
 }
 
 /// Font files the home brings: `fonts/` and each mod's `fonts/` (a layout's
-/// look travels with its mod, as Herdr 98's does). Loads the ones not loaded
+/// look travels with its mod). Loads the ones not loaded
 /// yet; true when any was.
 pub fn load_home_fonts(cx: &mut gpui::App) -> bool {
     static LOADED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
@@ -1346,25 +1333,38 @@ mod tests {
         assert_eq!(Settings::compose(&person, &terminals.look, true).font_size, 15.0);
         let main_settings = Settings::compose(&person, &main.look, true);
         assert_eq!((main_settings.font_size, main_settings.theme.as_str()), (19.0, "moss"));
-        let mut win98: Node = serde_json::from_str(include_str!("../defaults/layouts/win98.json")).unwrap();
-        let win_settings = Settings::compose(&person, &win98.look, true);
-        assert_eq!(win_settings.theme, "win98");
-        assert_eq!(win_settings.font_family, "PxPlus IBM VGA 8x16");
+        let warp: Node = serde_json::from_str(include_str!("../defaults/layouts/warp-like.json")).unwrap();
+        assert_eq!(Settings::compose(&person, &warp.look, true).theme, "warp-like");
+        let mut zed: Node = serde_json::from_str(include_str!("../defaults/layouts/zed-like.json")).unwrap();
+        let zed_settings = Settings::compose(&person, &zed.look, true);
+        assert_eq!((zed_settings.font_size, zed_settings.theme.as_str()), (19.0, "zed-like"));
         let clicks = crate::layout_sync::State { theme: Some(ThemeChoice::One("ink".into())), ..Default::default() };
-        clicks.apply(&mut win98);
-        assert_eq!(Settings::compose(&person, &win98.look, true).theme, "ink");
+        clicks.apply(&mut zed);
+        assert_eq!(Settings::compose(&person, &zed.look, true).theme, "ink");
     }
 
     /// The guide agents read (written to the home folder) explains every
     /// settings.json key.
     #[test]
     fn the_guide_explains_every_setting() {
-        let all = Person { core: Some(String::new()), wsl: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
+        let all = Person { core: Some(String::new()), wsl: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, herdr_services: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
         let keys: Vec<String> = serde_json::to_value(&all).unwrap().as_object().unwrap().keys().cloned().collect();
         let guide = include_str!("../defaults/AGENTS.md");
         let section = guide.split("## The person").nth(1).and_then(|s| s.split("\n## ").next()).unwrap_or_default();
         let missing: Vec<&String> = keys.iter().filter(|k| !section.contains(&format!("`{k}`"))).collect();
         assert!(missing.is_empty(), "defaults/AGENTS.md (## The person) doesn't explain: {missing:?}");
+    }
+
+    #[test]
+    fn herdr_services_defaults_on_and_saves_only_off() {
+        let default = parse_person("{}").unwrap();
+        assert!(default.herdr_services);
+        assert!(herdr_services_setting(&Ok(default.clone())));
+        assert_eq!(serde_json::to_value(default).unwrap().get("herdr_services"), None);
+        let off = parse_person(r#"{"herdr_services":false}"#).unwrap();
+        assert!(!off.herdr_services);
+        assert!(!herdr_services_setting(&Ok(off.clone())));
+        assert_eq!(serde_json::to_value(off).unwrap()["herdr_services"], false);
     }
 
     #[test]

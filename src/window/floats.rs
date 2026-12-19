@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Floating blocks: mods (or terminals) over a node, snapped to one of its
 //! edges and a third along it. Drag one anywhere; let go and it springs to
 //! the nearest edge. Left and right make it vertical, top and bottom
@@ -110,7 +113,7 @@ impl AppWindow {
         Value::Object(out)
     }
 
-    /// Placements plus where each sits in the window (px), for `herdr-app status`.
+    /// Placements plus where each sits in the window (px), for `synth-mux status`.
     pub(super) fn float_status(&self) -> Value {
         let mut v = self.float_placements();
         let bounds = self.bounds.borrow();

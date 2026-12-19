@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Popup } from "gpui-base";
 import { MONO } from "../ui.js";
@@ -8,7 +10,7 @@ async function herdCommand(args) {
   let value;
   try { value = JSON.parse(r.stdout || r.stderr); } catch {}
   if (r.code === 0 && value) return value;
-  throw Object.assign(new Error(value?.error?.message ?? (r.stderr || r.stdout || "Herdr core didn't answer.").trim()),
+  throw Object.assign(new Error(value?.error?.message ?? (r.stderr || r.stdout || "herdr-core didn't answer.").trim()),
     { kind: value?.error?.kind });
 }
 

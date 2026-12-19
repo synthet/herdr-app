@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Layout clicks live apart from the layout file in layouts/.state/.
 
 use crate::layout::{Align, Background, Content, Edge, Kind, Line, Node, PaneFrame, Size, ThemeChoice};
@@ -326,7 +329,7 @@ mod tests {
         let file = node(json!({
             "id":"root", "type":"column", "font_size":16, "background":"#008080",
             "children":[{"id":"main", "type":"block", "content":{"tab":"active","pane":{
-                "header":{"content":{"mod":"win98"},"height":18},
+                "header":{"content":{"mod":"pane"},"height":18},
                 "border":{"width":3,"color":"#c0c0c0"}, "focus":{"width":3,"color":"#c0c0c0"}
             }}}]
         }));

@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! System notifications mods post (`systemNotify`). Each carries the posting
 //! mod's name in its tag, so a click goes back to that mod, also a click on one
 //! from an earlier run (it can start Herdr): that one is held until a mod with
@@ -32,8 +35,8 @@ pub fn notification(mod_name: &str, tag: &str, title: String, body: String) -> S
 pub fn test_notification() -> SystemNotification {
     SystemNotification {
         tag: "herdr-test".into(),
-        title: "Herdr can reach you here".into(),
-        body: "System notifications from Herdr look like this.".into(),
+        title: "Synth Mux can reach you here".into(),
+        body: "System notifications from Synth Mux look like this.".into(),
         actions: Vec::new(),
     }
 }

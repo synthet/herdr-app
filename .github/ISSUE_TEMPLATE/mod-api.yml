@@ -1,3 +1,5 @@
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 name: A mod can't do this yet
 description: A missing API, event or setting prevents your mod from working.
 body:
@@ -12,6 +14,6 @@ body:
     id: missing
     attributes:
       label: What is missing?
-      description: What does Herdr need to expose so your mod can do it?
+      description: What does Synth Mux need to expose so your mod can do it?
     validations:
       required: true

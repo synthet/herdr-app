@@ -1,5 +1,7 @@
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 name: Bug
-description: Something broke in Herdr or a shipped layout or mod.
+description: Something broke in Synth Mux or a shipped layout or mod.
 labels: [bug]
 body:
   - type: textarea
@@ -18,8 +20,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Herdr version
-      description: Find it in Settings or run herdr-app --version.
+      label: Synth Mux version
+      description: Find it in Settings or run synth-mux --version.
     validations:
       required: true
   - type: input

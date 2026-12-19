@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Anonymous usage data: one small report per install per UTC day, so we
 //! know how Herdr is used. Never what's in a terminal, never from the core,
 //! never free text: every field is a number, a bucket, a yes/no or a name
@@ -10,10 +13,10 @@
 //! never waits on anything, and every error just loses data.
 //!
 //! On unless settings.json says `"telemetry": false` (that also deletes the
-//! id and anything not sent yet). `DO_NOT_TRACK`, `HERDR_TELEMETRY=0` and CI
-//! turn it off for one run. Only release builds (`HERDR_APP_RELEASE`) send,
-//! or a build pointed at a test server with `HERDR_TELEMETRY_URL`: a build
-//! from source and the sandbox collect and show, but never send.
+//! id and anything not sent yet). `DO_NOT_TRACK`, `SYNTH_MUX_TELEMETRY=0` and CI
+//! turn it off for one run. Synth Mux has no telemetry server and never uses
+//! upstream Herdr's: reports stay on this computer unless
+//! `SYNTH_MUX_TELEMETRY_URL` names a (test) server.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -25,7 +28,6 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
 pub const VERSION: u32 = 1;
-const ENDPOINT: &str = "https://telemetry.herdr.dev/v1/report";
 /// Frozen reports older than this are dropped unsent.
 const KEEP_DAYS: i64 = 7;
 const TICK: Duration = Duration::from_secs(30);
@@ -90,8 +92,8 @@ fn read_env_off() -> Option<&'static str> {
     if set("DO_NOT_TRACK").is_some_and(truthy) {
         return Some("DO_NOT_TRACK");
     }
-    if set("HERDR_TELEMETRY").is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "no")) {
-        return Some("HERDR_TELEMETRY");
+    if set("SYNTH_MUX_TELEMETRY").is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off" | "no")) {
+        return Some("SYNTH_MUX_TELEMETRY");
     }
     const CI: &[&str] = &["CI", "GITHUB_ACTIONS", "GITLAB_CI", "CIRCLECI", "BUILDKITE", "JENKINS_URL", "TEAMCITY_VERSION"];
     CI.iter().any(|k| set(k).is_some()).then_some("CI")
@@ -99,10 +101,7 @@ fn read_env_off() -> Option<&'static str> {
 
 /// Where reports go, if this build sends at all.
 fn endpoint() -> Option<String> {
-    match std::env::var("HERDR_TELEMETRY_URL").ok().filter(|u| !u.is_empty()) {
-        Some(url) => Some(url),
-        None => option_env!("HERDR_APP_RELEASE").map(|_| ENDPOINT.to_owned()),
-    }
+    std::env::var("SYNTH_MUX_TELEMETRY_URL").ok().filter(|u| !u.is_empty())
 }
 
 pub fn collecting() -> bool {
@@ -147,7 +146,7 @@ pub fn window_open() {
 /// settings.json's `telemetry` (read again whenever the file changes).
 pub fn set_setting(on: bool) {
     SETTING.store(on, Ordering::Relaxed);
-    let now = on && env_off().is_none();
+    let now = on && env_off().is_none() && crate::privacy::herdr_services();
     if ON.swap(now, Ordering::SeqCst) && !now {
         EPOCH.fetch_add(1, Ordering::SeqCst);
     }
@@ -178,7 +177,7 @@ pub fn start(setting: bool) {
         return;
     }
     SETTING.store(setting, Ordering::Relaxed);
-    ON.store(setting && env_off().is_none(), Ordering::Relaxed);
+    ON.store(setting && env_off().is_none() && crate::privacy::herdr_services(), Ordering::Relaxed);
     let _ = std::thread::Builder::new().name("telemetry".into()).spawn(move || Worker::new().run(rx));
 }
 
@@ -621,7 +620,7 @@ impl Worker {
             "setting": SETTING.load(Ordering::Relaxed),
             "off_because": env_off(),
             "sends": endpoint().is_some(),
-            "endpoint": endpoint().unwrap_or_else(|| ENDPOINT.to_owned()),
+            "endpoint": endpoint().unwrap_or_default(),
             "draft": self.install.as_ref().filter(|_| on).map(|i| self.day.report(i)),
             "queued": queued,
             "last_sent": last,
@@ -672,6 +671,9 @@ fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
 fn post(url: &str, body: &str) -> Option<u16> {
     use std::io::Write;
     use std::process::Stdio;
+    if !crate::privacy::herdr_services() {
+        return None;
+    }
     let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
     let mut child = crate::spawn::command(crate::update::system("curl"))
         .args(["-sS", "--max-time", "20", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", "-o", null, "-w", "%{http_code}", url])

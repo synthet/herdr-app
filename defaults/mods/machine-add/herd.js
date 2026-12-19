@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div, PathBuilder, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
 import { exec, run, setShared, window } from "herdr";
@@ -7,7 +9,7 @@ async function core(args, timeout = 15000) {
   let value;
   try { value = JSON.parse(result.stdout || result.stderr); } catch {}
   if (result.code === 0 && value) return value;
-  throw Object.assign(new Error(value?.error?.message ?? (result.stderr || result.stdout || "Herdr core didn't answer.").trim()),
+  throw Object.assign(new Error(value?.error?.message ?? (result.stderr || result.stdout || "herdr-core didn't answer.").trim()),
     { kind: value?.error?.kind });
 }
 
@@ -307,7 +309,7 @@ export class HerdAdd {
         .p(9).rounded(7).border_1().border_color(t.border))
       .child(start)
       .child(card(t).child(text(t, "Second computer")).child(div().font_semibold().child("Join an existing herd"))
-        .child(text(t, "Open Herdr on a computer already in your herd (click Invite a device) or run hc invite there, and paste the code here."))
+        .child(text(t, "Open Synth Mux on a computer already in your herd (click Invite a device) or run hc invite there, and paste the code here."))
         .child(h_flex().gap(8).items_end().child(field(t, "Device name", this.joinName))
           .child(field(t, "Invite code", this.code))
           .child(button(t, "herd-join", this.busy ? "Joining…" : "Join herd", (_e, cx) => this.join(cx),
@@ -353,7 +355,7 @@ export class HerdAdd {
           .child(globalThis.window.paint_path(ticket.qr.path, "#000000").size_full())))
         .child(v_flex().flex_grow(1).flex_basis(230).min_w(0).gap(8)
           .child(div().font_semibold().child("Invite a computer or phone"))
-          .child(text(t, "Scan with Herdr on your phone, or paste the code in Herdr on another computer."))
+          .child(text(t, "Scan with Herdr on your phone, or paste the code in Synth Mux on another computer."))
           .child(h_flex().gap(6).items_center().p(7).rounded(7).border_1().border_color(t.border).bg(t.canvas)
             .child(div().flex_1().min_w(0).truncate().font_family("JetBrains Mono").text_size(12).child(command))
             .child(button(t, "herd-copy", this.copied ? "Copied" : "Copy", (_e, cx) => {

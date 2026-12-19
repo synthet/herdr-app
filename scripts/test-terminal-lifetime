@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 # Linux regression using the app and a real core in an isolated sandbox.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export HERDR_APP_SANDBOX="${HERDR_APP_SANDBOX:-lifetime-$$}"
-root="/var/tmp/herdr-app-$HERDR_APP_SANDBOX"
-export HERDR_APP_HOME="$root/home" XDG_CONFIG_HOME="$root/config"
+export SYNTH_MUX_SANDBOX="${SYNTH_MUX_SANDBOX:-lifetime-$$}"
+root="/var/tmp/synth-mux-$SYNTH_MUX_SANDBOX"
+export SYNTH_MUX_HOME="$root/home" XDG_CONFIG_HOME="$root/config"
 unset HC_SOCKET HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_SCOPE
-app=${HERDR_APP_BIN:-./target/debug/herdr-app}
+app=${SYNTH_MUX_BIN:-./target/debug/synth-mux}
 sandbox() { scripts/sandbox "$@"; }
 trap 'sandbox down' EXIT
 sandbox up

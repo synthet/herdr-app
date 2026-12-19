@@ -1,0 +1,249 @@
+# What makes this repository Synth Mux instead of Herdr, for scripts/fork.py.
+# fork/README.md explains each section.
+
+[upstream]
+url = "https://github.com/herdrdev/herdr-app.git"
+branch = "master"
+submodules = ["vendor/ghostty"]
+
+# ---------------------------------------------------------------------------
+# Names. Both upstream trees are translated with these rules before a merge, so
+# a line that differs only by name isn't a conflict, and new upstream text
+# arrives already renamed. Rules run in order. "check" also runs them: a line
+# they would still change is an old name that slipped in.
+
+[names]
+# Never translated: upstream's own files, history, and generated lists.
+skip = [
+  "api/released/**", "src/keys/shipped/**", "CHANGELOG.md", "LICENSE",
+  "THIRD-PARTY-NOTICES", "UPSTREAM.md", "fork/**", "scripts/fork.py",
+  "scripts/test_fork.py", ".claude/**", "crates/**", "vendor/**",
+  "licenses/README.md", "licenses/*.txt",
+  # Sample text and captured output: the names in them are data.
+  "scripts/fixtures/**", "scripts/agents.test.ts", "scripts/spaces.test.ts", "scripts/tabs.test.ts",
+]
+# Text that keeps its Herdr name wherever it appears (regular expressions).
+keep = [
+  '(herdrdev|synthet)/herdr-app',
+  '"name":\s*"herdr-app", ?"on"',           # the core document both apps share
+  '"name":"herdr-app"',
+  'Derived from Herdr',
+  'off_because["\w:. ]*(HERDR_APP_NO_UPDATE)?"HERDR_APP_NO_UPDATE"',
+  '"off_because": disabled_by_env\(\)\.then_some\("HERDR_APP_NO_UPDATE"\)',
+  'Herdr (services|Cloud|Core|Dev|1\.x|2\b|98)',
+  "Herdr's app releases", 'upstream Herdr', 'Upstream Herdr', 'Releases\.Herdr\.Dev',
+  '[Kk]ey_context\("Herdr"', 'Identifier\("Herdr"',
+]
+
+[[names.rule]]
+from = 'HERDR_APP_BIN\b'
+to = "SYNTH_MUX_BIN"
+
+[[names.rule]]
+from = 'HERDR_APP_'
+to = "SYNTH_MUX_"
+
+[[names.rule]]
+from = 'HERDR_(INSTALLING|TELEMETRY(_URL)?)\b'
+to = 'SYNTH_MUX_\1'
+
+[[names.rule]]
+from = 'herdr-ui-icon-clean'
+to = "synth-mux"
+
+[[names.rule]]
+from = 'herdr-app'
+to = "synth-mux"
+
+[[names.rule]]
+from = 'dev\.herdr\.app'
+to = "io.github.synthet.synthmux"
+
+[[names.rule]]
+from = '\b(Install|Remove)-HerdrApp'
+to = '\1-SynthMux'
+
+[[names.rule]]
+from = '\bRegister-Herdr'
+to = "Register-SynthMux"
+
+[[names.rule]]
+from = '\bherdrUninstallKey'
+to = "synthMuxUninstallKey"
+
+[[names.rule]]
+from = 'Herdr\.app/Contents/MacOS/Herdr\b'
+to = "Synth Mux.app/Contents/MacOS/synth-mux"
+
+[[names.rule]]
+from = 'Contents/MacOS/Herdr\b'
+to = "Contents/MacOS/synth-mux"
+
+[[names.rule]]
+from = '\bHerdr\.(icns|dmg|zip)\b'
+to = 'SynthMux.\1'
+
+# The product name where people read it. Code comments keep "Herdr": they came
+# with the code, and changing them all would make every merge harder.
+[[names.rule]]
+from = '\bHerdr\b'
+to = "Synth Mux"
+comments = false
+
+# Lines that say "Herdr" and mean Herdr. A new one needs a decision: rename it,
+# or add it here.
+[names.allow]
+"README.md" = ['Herdr']
+"CONTRIBUTING.md" = ['Herdr']
+"SECURITY.md" = ['Herdr']
+"AGENTS.md" = ['Herdr']
+"docs/security.md" = ['Herdr']
+".github/ISSUE_TEMPLATE/**" = ['Herdr']
+"defaults/frame/whatsnew/release-notes.js" = ['Herdr \$\{note\.version\}']  # notes up to 0.1.21 are Herdr's
+"defaults/mods/machine-add/herd.js" = ['Scan with Herdr on your phone']
+"scripts/notes-clips/*.sh" = ['user\.name=Herdr']
+
+# ---------------------------------------------------------------------------
+# Files the fork moved. Upstream's changes follow them to the new place.
+
+[moves]
+"assets/icons/Herdr.icns" = "assets/icons/SynthMux.icns"
+"assets/icons/herdr-app.ico" = "assets/icons/synth-mux.ico"
+"assets/icons/herdr-ui-icon-clean.png" = "assets/icons/synth-mux.png"
+"assets/icons/herdr-ui-icon-clean.svg" = "assets/icons/synth-mux.svg"
+
+# ---------------------------------------------------------------------------
+# Files that aren't merged line by line. Upstream changes to "ours" and
+# "removed" files are listed in every sync, so nothing is skipped in silence.
+
+[paths]
+# The fork's version stays.
+ours = [
+  "assets/icons/**", "defaults/frame/welcome/herdr.png",
+  "distribution/macos/dmg/background*", ".github/ISSUE_TEMPLATE/**",
+  "SECURITY.md", "CONTRIBUTING.md",
+]
+# Gone from the fork, and staying gone.
+removed = [
+  "defaults/mods/win98/**", "defaults/layouts/win98.*",
+  "defaults/themes/win98.json", "licenses/CC-BY-SA-3.0.txt",
+  "distribution/macos/dmg/ram.svg",
+]
+
+# Written by a command. "start" is the version the command starts from:
+# upstream's (theirs) or the fork's (ours).
+[[generated]]
+path = "Cargo.lock"
+start = "theirs"
+run = ["cargo", "metadata", "--format-version", "1"]
+
+[[generated]]
+path = "api/herdr.d.ts"
+also = ["api/gpui-kit.d.ts"]  # the same command writes both
+start = "ours"
+run = ["cargo", "test", "--locked", "-p", "synth-mux", "--test", "api_lock", "update_api_baseline", "--", "--ignored"]
+
+[[generated]]
+path = "docs/commands.md"
+start = "ours"
+before = ["cargo", "build", "--locked"]
+run = ["bun", "scripts/docs.ts", "generate"]
+
+[[generated]]
+path = "THIRD-PARTY-NOTICES"
+start = "ours"
+run = ["bun", "scripts/notices.ts"]
+
+# ---------------------------------------------------------------------------
+# What the fork changes, and how to tell that it still does. "require" text must
+# be in the file. "forbid" patterns must not be in the paths.
+
+[[delta]]
+id = "identity"
+why = "Synth Mux installs and runs beside Herdr: its own name, command, folders, app id and installer entries."
+files = ["Cargo.toml", "build.rs", "src/main.rs", "src/mods.rs", "src/setup.rs", "src/control.rs", "src/core_bin/cli_link.rs", "distribution/**", "scripts/install-*", "scripts/package"]
+require = [
+  { file = "Cargo.toml", text = 'name = "synth-mux"' },
+  { file = "src/main.rs", text = "io.github.synthet.synthmux" },
+  { file = "distribution/uninstall.ps1", text = 'Uninstall\SynthMux' },
+]
+
+[[delta]]
+id = "shared-session"
+why = "Synth Mux and Herdr show the same spaces, so the core document keeps Herdr's name."
+files = ["src/mirror_sync.rs"]
+require = [{ file = "src/mirror_sync.rs", text = '"name":"herdr-app"' }]
+
+[[delta]]
+id = "icon"
+why = "Herdr's logo isn't ours to use."
+files = ["assets/icons/**", "defaults/frame/welcome/herdr.png", "distribution/macos/dmg/**"]
+require = [{ file = "distribution/macos/dmg/background.html", text = "mark.svg" }]
+forbid = [{ paths = ["distribution/**", "scripts/**", "build.rs"], pattern = '\bram\.svg|herdr-ui-icon' }]
+
+[[delta]]
+id = "no-herdr-app-updates"
+why = "Herdr's app releases would replace this fork with Herdr. Updates need a server named in SYNTH_MUX_RELEASES_URL."
+files = ["src/update.rs", "src/update_notes.rs", "distribution/install.*", "defaults/frame/settings/pages/updates.js"]
+require = [
+  { file = "src/update.rs", text = "fn app_release_server" },
+  { file = "src/update_notes.rs", text = "fn upstream_media" },
+  { file = "distribution/install.sh", text = "SYNTH_MUX_RELEASES_URL" },
+  { file = "distribution/install.ps1", text = "SYNTH_MUX_RELEASES_URL" },
+]
+
+[[delta]]
+id = "no-usage-data"
+why = "Usage counts stay on the computer. They are sent only to a server named in SYNTH_MUX_TELEMETRY_URL."
+files = ["src/telemetry.rs", "defaults/frame/settings/pages/privacy.js", "docs/security.md"]
+require = [{ file = "src/telemetry.rs", text = 'std::env::var("SYNTH_MUX_TELEMETRY_URL")' }]
+
+[[delta]]
+id = "herdr-services-switch"
+why = "One setting turns off everything that reaches herdr.dev."
+files = ["src/privacy.rs", "src/settings.rs", "defaults/frame/settings/pages/privacy.js"]
+require = [
+  { file = "src/privacy.rs", text = "fn herdr_services" },
+  { file = "defaults/frame/settings/pages/privacy.js", text = "st-herdr-services" },
+]
+
+[[delta]]
+id = "no-feedback-form"
+why = "The form sent text to Herdr's maintainer."
+files = ["defaults/frame/**", "src/commands.rs", "src/window.rs"]
+forbid = [{ paths = ["src/**", "defaults/**"], pattern = '(?i)send feedback|app\.feedback|frame-feedback' }]
+
+[[delta]]
+id = "no-win98"
+why = "The Herdr 98 layout, its fonts and its artwork were removed."
+files = []
+forbid = [{ paths = ["src/**", "defaults/**", "scripts/*", "README.md", "licenses/**"], pattern = '(?i)win98|herdr 98', allow = ["scripts/test_fork.py"] }]
+
+[[delta]]
+id = "zed-and-warp-layouts"
+why = "Two layouts written for this fork."
+files = ["defaults/layouts/*-like.*", "defaults/themes/*-like.json", "defaults/mods/zed-like/**", "defaults/mods/warp-like/**", "src/window.rs", "src/settings.rs"]
+require = [
+  { file = "src/window.rs", text = "layouts/zed-like.json" },
+  { file = "src/window.rs", text = "layouts/warp-like.json" },
+  { file = "src/settings.rs", text = "themes/zed-like.json" },
+  { file = "src/settings.rs", text = "themes/warp-like.json" },
+]
+
+[[delta]]
+id = "release-gate"
+why = "The release workflow signs with Herdr's account, so it publishes nothing unless SYNTH_MUX_PUBLISH is set."
+files = [".github/workflows/release.yml"]
+require = [{ file = ".github/workflows/release.yml", text = "vars.SYNTH_MUX_PUBLISH == 'true'" }]
+forbid = [{ paths = [".github/workflows/**"], pattern = "triggering_actor == 'ogulcancelik'" }]
+
+# Every place that names a herdr.dev address. Upstream code that adds another one
+# may contact Herdr's servers, so it needs a look before it is listed here.
+[[delta]]
+id = "known-herdr-addresses"
+why = "Nothing new contacts Herdr's servers without a decision."
+files = []
+forbid = [{ paths = ["src/**", "defaults/**", "distribution/**", "build.rs"], pattern = 'https?://[\w.-]*herdr\.dev', allow = [
+  "src/core_bin.rs", "src/setup.rs", "src/update.rs", "src/update_notes.rs", "src/vt.rs",
+  "defaults/AGENTS.md", "defaults/frame/settings/pages/herd.js", "distribution/install.sh", "distribution/install.ps1",
+] }]

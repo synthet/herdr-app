@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, updates } from "herdr";
@@ -24,7 +26,10 @@ export const updatesPage = {
     const u = updates();
     const a = u.app;
     const c = u.core;
-    const checks = !u.off_because && u.checks !== false;
+    // SYNTH_MUX_NO_UPDATE (off_because), or Herdr services off in Privacy.
+    const offline = this.person?.herdr_services === false;
+    const off = u.off_because || offline;
+    const checks = !off && u.checks !== false;
     const at = (secs) => {
       const d = new Date(secs * 1000);
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -45,20 +50,22 @@ export const updatesPage = {
           this.followUpdateCheck(cx);
           cx.notify();
         });
-    const disabled = "Updates are turned off by HERDR_APP_NO_UPDATE.";
-    const ready = !u.off_because && a.updates && a.ready;
+    const disabled = u.off_because
+      ? "Updates are turned off by SYNTH_MUX_NO_UPDATE."
+      : "Updates are off: Herdr services are off in Privacy.";
+    const ready = !off && a.updates && a.ready;
     const staged = !ready ? null : u.mode === "auto"
       ? `${ready} is ready. It installs when you quit or restart.`
       : `${ready} is ready. Restart to install it.`;
-    const appCanDownload = !u.off_because && a.updates && !a.downloading && Boolean(a.available);
+    const appCanDownload = !off && a.updates && !a.downloading && Boolean(a.available);
     const primaryId = ready ? "st-app-update" : appCanDownload ? "st-app-download" : c.error ? "st-core-retry" : "st-core-update";
     const action = (id, label, callback) =>
       this.button(t, id, label, callback, id === primaryId ? "primary" : "secondary");
     let app;
-    if (u.off_because) {
+    if (off) {
       app = [disabled, null];
     } else if (!a.updates) {
-      app = ["This build updates with git.", null];
+      app = ["Synth Mux updates with git. It never installs Herdr's app releases.", null];
     } else if (a.downloading) {
       app = [a.available ? `Downloading ${a.available}…` : "Downloading…", null];
     } else if (a.available || a.error) {
@@ -69,7 +76,7 @@ export const updatesPage = {
     } else {
       app = [null, null];
     }
-    const core = u.off_because
+    const core = off
       ? ["In-app core updates are off.", null]
       : c.managed
         ? [`Managed by ${c.managed}.${c.ready ? ` ${c.ready} is available.` : ""}`, null]
@@ -100,8 +107,8 @@ export const updatesPage = {
         }, cx, "updates")), "updates"),
         this.row(t, "Check for updates", result, check),
       ])))
-      .child(this.group(t, "Herdr", [
-        this.row(t, version("Herdr", a.version), [app[0], staged].filter(Boolean).join(" "), h_flex().max_w_full().flex_wrap().gap(8)
+      .child(this.group(t, "Synth Mux", [
+        this.row(t, version("Synth Mux", a.version), [app[0], staged].filter(Boolean).join(" "), h_flex().max_w_full().flex_wrap().gap(8)
           .child(this.button(t, "st-whats-new", "What's new", () => run("app.whats_new")))
           .when(Boolean(app[1]), (el) => el.child(app[1]))
           .when(Boolean(ready), (el) => el.child(action("st-app-update", "Restart to update", () => run("app.update"))))),

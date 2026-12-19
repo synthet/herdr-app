@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# The fork's changes are all still there (fork/README.md). A file of its own, so
+# upstream's changes to ci.yml don't conflict with it.
+name: fork
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The check needs upstream's commit, to see that a sync wasn't squashed.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_fork.py
+      - run: python3 scripts/fork.py check

@@ -1,3 +1,5 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs, path::Path, process::Command};
 
@@ -46,10 +48,10 @@ fn manifest_inputs(manifest: &str) -> String {
 
 #[test]
 fn lock_fingerprint_tracks_third_party_packages_only() {
-    let workspace = BTreeSet::from(["herdr-app"]);
+    let workspace = BTreeSet::from(["synth-mux"]);
     let lock = r#"
 [[package]]
-name = "herdr-app"
+name = "synth-mux"
 version = "0.1.7"
 [[package]]
 name = "registry-dep"

@@ -1,3 +1,6 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Shipped JS descriptions and native rendering regressions.
 use super::*;
 use gpui::TestAppContext;
@@ -194,11 +197,6 @@ fn module(values: BTreeMap<String, Value>, calls: Rc<RefCell<Calls>>) -> HostMod
     for (name, value) in values {
         module = module.function(name, move |_| Ok(to_host(&value)));
     }
-    module = module.function("feedbackPreview", |a| {
-        Ok(to_host(
-            &json!({"available":true,"body":{"message":a.string(0)?,"email":a.string(1)?}}),
-        ))
-    });
     let shared = calls.clone();
     module = module.function("shared", move |a| {
         Ok(shared.borrow().shared.get(a.string(0)?).map(to_host).unwrap_or(HostValue::Null))
@@ -228,17 +226,20 @@ fn module(values: BTreeMap<String, Value>, calls: Rc<RefCell<Calls>>) -> HostMod
             })
         });
     }
-    for name in ["feedbackPasteImage", "feedbackClearImages", "feedbackAttachImages"] {
+    // Still declared for older mods, though nothing shipped uses them.
+    for name in ["feedbackPreview", "feedbackPasteImage", "feedbackAttachImages", "feedbackClearImages"] {
         module = module.function(name, |_| Ok(HostValue::Null));
     }
-    module = module.async_function("feedbackPickImages", |_| Ok(async { Ok(HostValue::Array(vec![])) }));
+    for name in ["feedbackPickImages", "sendFeedback"] {
+        module = module.async_function(name, |_| Ok(async { Ok(HostValue::Null) }));
+    }
     module = module.async_function("knownAgents", |_| Ok(async { Ok(HostValue::Array(vec![])) }));
     module = module.async_function("pickFolder", |_| Ok(async { Ok(HostValue::Null) }));
     module = module.async_function("pickFiles", |_| Ok(async { Ok(HostValue::Null) }));
     module = module.async_function("nextCommand", |_| Ok(std::future::pending::<herdr_shell::HostResult>()));
     module = module.async_function("nextSystemNotificationClick", |_| Ok(std::future::pending::<herdr_shell::HostResult>()));
     module = module.cancellable_async_function("watchFolder", HostValue::Array(vec![]), |_| Ok(std::future::pending::<herdr_shell::HostResult>()));
-    for name in ["exec", "hc", "readTextFile", "writeTextFile", "sendFeedback"] {
+    for name in ["exec", "hc", "readTextFile", "writeTextFile"] {
         let calls = calls.clone();
         module = module.async_function(name, move |a| {
             let first = a.get(0).map(from_host).unwrap_or(Value::Null);
@@ -1408,6 +1409,18 @@ fn settings_sections_and_updates(cx: &mut TestAppContext) {
         p["section"] = json!(section);
         describe(cx, &staged, "frame/settings", true, p, updates("current", "current"), None).unwrap();
     }
+    // Herdr services off: the switch shows it, usage data can't be turned on, no update checks.
+    let off = Some("this.person = { herdr_services: false }; this.settingsRevision = 1e9;");
+    let mut p = props();
+    p["section"] = json!("privacy");
+    let tree = describe(cx, &staged, "frame/settings", true, p, updates("current", "current"), off).unwrap();
+    assert!(tree.contains("st-herdr-services") && tree.contains("Synth Mux sends nothing to herdr.dev"), "{tree}");
+    assert!(tree.contains("Off: Herdr services are off."), "{tree}");
+    let mut p = props();
+    p["section"] = json!("updates");
+    let tree = describe(cx, &staged, "frame/settings", true, p, updates("current", "ready"), off).unwrap();
+    assert!(!tree.contains("st-check-updates") && !tree.contains("st-core-update"), "{tree}");
+    assert!(tree.contains("Herdr services are off in Privacy"), "{tree}");
     for app in ["source", "current", "ready"] {
         for core in ["current", "ready", "error", "managed", "updating"] {
             let mut p = props();
@@ -1442,14 +1455,14 @@ fn settings_sections_and_updates(cx: &mut TestAppContext) {
         ("notify", "downloading", false, "Downloading 0.1.1…"),
         ("notify", "failed", false, "Try again"),
         ("notify", "ready", false, "Restart to update"),
-        ("off", "source", true, "Updates are turned off by HERDR_APP_NO_UPDATE."),
+        ("off", "source", true, "Updates are turned off by SYNTH_MUX_NO_UPDATE."),
     ] {
         let mut p = props();
         p["section"] = json!("updates");
         let mut u = updates(app, "current");
         u["mode"] = json!(mode);
         u["checked"] = Value::Null;
-        u["off_because"] = json!(disabled.then_some("HERDR_APP_NO_UPDATE"));
+        u["off_because"] = json!(disabled.then_some("SYNTH_MUX_NO_UPDATE"));
         let tree = describe(cx, &staged, "frame/settings", true, p, u, None).unwrap();
         assert!(tree.contains(expected), "updates/{mode}/{app}: {tree}");
         assert_eq!(tree.contains("st-check-updates"), !disabled, "{tree}");
@@ -1652,32 +1665,8 @@ fn local_state_and_overlay_initial_descriptions(cx: &mut TestAppContext) {
             Some(&format!("this.page = {page};")),
         )
         .unwrap();
-        let expected = ["Herdr runs your terminals in the background", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
+        let expected = ["Synth Mux runs your terminals in the background", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
         assert!(tree.contains(expected), "welcome page {page}: {tree}");
-    }
-    for setup in ["", "this.sent = true;", "this.error = 'Fixture error';"] {
-        let tree = describe(
-            cx,
-            &staged,
-            "frame/feedback",
-            true,
-            props(),
-            updates("current", "current"),
-            Some(setup),
-        )
-        .unwrap();
-        assert!(tree.contains("feedback"), "{tree}");
-        if setup.is_empty() {
-            assert!(
-                tree.contains("Input #") && tree.contains("Textarea #") && tree.contains("A prefilled message"),
-                "{tree}"
-            );
-        } else {
-            assert!(
-                tree.contains(if setup.contains("sent") { "Sent. Thanks" } else { "Fixture error" }),
-                "{tree}"
-            );
-        }
     }
     for query in ["settings", "no-such-command"] {
         let tree = describe(
@@ -1997,4 +1986,28 @@ fn status_bar_counts_agents_in_the_singular_and_the_plural(cx: &mut TestAppConte
     let tree = describe_with_values(cx, &staged, "mods/workspace-status", two, None).unwrap();
     assert!(tree.contains("2 agents"), "two agents are plural: {tree}");
     assert!(tree.contains("2 need you") && !tree.contains("2 needs you"), "two blocked agents need you: {tree}");
+}
+
+#[gpui::test]
+fn the_editor_and_input_bar_layouts_render_every_part(cx: &mut TestAppContext) {
+    cx.update(herdr_shell::init);
+    let staged = Staged::new();
+    for (entry, part, expected) in [
+        ("mods/zed-like", "title", "zd-space"),
+        ("mods/zed-like", "tabs", "zd-new"),
+        ("mods/zed-like", "pane", "zd-pane-p1"),
+        ("mods/zed-like", "status", "zd-files"),
+        ("mods/warp-like", "bar", "wp-space"),
+        ("mods/warp-like", "tabs", "wp-rows"),
+        ("mods/warp-like", "pane", "wp-pane-p1"),
+        ("mods/warp-like", "input", "wp-input"),
+    ] {
+        for populated in [false, true] {
+            let mut values = fixture(populated, json!({"part":part,"pane":"p1","terminal":"t1"}), updates("current", "current"));
+            values.insert("checking".into(), json!(true));
+            let tree = describe_with_values(cx, &staged, entry, values, None)
+                .unwrap_or_else(|e| panic!("{entry} {part}, populated={populated}: {e:#}"));
+            assert!(!populated || tree.contains(expected), "{entry} {part}: {tree}");
+        }
+    }
 }

@@ -1,14 +1,18 @@
-//! The app's own updates. An installed app (Linux: `~/.local/share/herdr-app`,
-//! macOS: `Herdr.app`) checks `releases.herdr.dev/app/latest.json` a little
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
+// SPDX-License-Identifier: Apache-2.0
+
+//! The app's own updates. Synth Mux has no release server yet: nothing here
+//! runs unless `SYNTH_MUX_RELEASES_URL` (the app) or `HERDR_RELEASES_URL` (the
+//! core) names one. Upstream Herdr's app releases are never used: they would
+//! replace this fork with Herdr.
+//!
+//! With one set, an installed app (Linux: `~/.local/share/synth-mux`,
+//! macOS: `Synth Mux.app`) checks its `app/latest.json` a little
 //! after it opens and every hour, downloads a newer build for this
 //! machine, checks its sha256 and unpacks it next to itself (`<install>.new`).
 //! The frame then shows "Restart"; the swap happens on restart or the next
 //! quit, or before opening the next window after a crash. The first start
 //! after a swap runs `hc update` for the core.
-//!
-//! A build from source never updates: only `scripts/package` (the release
-//! builds) sets `HERDR_APP_RELEASE`. `scripts/install-macos` makes a
-//! Herdr.app too, so the install's shape alone can't tell.
 //!
 //! The core is checked on the same clock (`core/latest.json`): a newer core
 //! of the same generation is offered (also applied after an app update), unless
@@ -36,23 +40,23 @@ fn find_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
     let dir = exe.parent()?;
     if cfg!(target_os = "macos") {
-        // Herdr.app/Contents/MacOS/Herdr
+        // Synth Mux.app/Contents/MacOS/synth-mux
         let bundle = dir.parent()?.parent()?;
         (bundle.extension()? == "app").then(|| bundle.to_path_buf())
     } else {
         // The release folder holds the binary and its icon; cargo's target/ doesn't.
-        dir.join("herdr-app.svg").is_file().then(|| dir.to_path_buf())
+        dir.join("synth-mux.svg").is_file().then(|| dir.to_path_buf())
     }
 }
 
 /// The folder or bundle name inside a release tarball.
-const PACKED: &str = if cfg!(target_os = "macos") { "Herdr.app" } else { "herdr-app" };
+const PACKED: &str = if cfg!(target_os = "macos") { "Synth Mux.app" } else { "synth-mux" };
 
 fn beside(root: &Path, suffix: &str) -> PathBuf {
     let mut name = root.file_name().unwrap_or_default().to_os_string();
     name.push(suffix);
     // macOS: Spotlight skips a folder ending in `.noindex`, so a staged
-    // `Herdr.app.new` never shows up in search under that name.
+    // `Synth Mux.app.new` never shows up in search under that name.
     if cfg!(target_os = "macos") {
         name.push(".noindex");
     }
@@ -70,9 +74,23 @@ fn target() -> String {
     format!("{os}-{}", std::env::consts::ARCH)
 }
 
-fn releases() -> String {
+/// herdr-core's release server: upstream's, unless a test names another.
+fn core_releases() -> String {
     std::env::var("HERDR_RELEASES_URL").unwrap_or_else(|_| "https://releases.herdr.dev".into())
 }
+
+/// This app's own release server, if one is set. There is no default, and
+/// never upstream Herdr's.
+fn app_releases() -> Option<String> {
+    app_release_server(std::env::var("SYNTH_MUX_RELEASES_URL").ok())
+}
+
+fn app_release_server(url: Option<String>) -> Option<String> {
+    let url = url?.trim().trim_end_matches('/').to_owned();
+    let host = url.split("://").nth(1).unwrap_or(&url).split(['/', ':']).next().unwrap_or_default().to_ascii_lowercase();
+    (!url.is_empty() && host != "herdr.dev" && !host.ends_with(".herdr.dev")).then_some(url)
+}
+
 /// The core the app runs, from its `server.status`, and a newer release waiting.
 #[derive(Clone, Default, serde::Serialize)]
 pub struct CoreInfo {
@@ -106,12 +124,13 @@ pub fn set_core(version: Option<String>, managed: Option<String>) {
 }
 
 fn checks_app() -> Option<PathBuf> {
-    root().filter(|_| option_env!("HERDR_APP_RELEASE").is_some() || std::env::var_os("HERDR_RELEASES_URL").is_some())
+    root().filter(|_| app_releases().is_some())
 }
 
-/// A release build checks the core; a source build only when pointed at a test release server.
+/// Core releases are checked only when a release server is named: the Update
+/// and Install buttons still reach upstream's when the person presses them.
 fn checks_core() -> bool {
-    option_env!("HERDR_APP_RELEASE").is_some() || std::env::var_os("HERDR_RELEASES_URL").is_some()
+    std::env::var_os("HERDR_RELEASES_URL").is_some()
 }
 
 #[derive(Default)]
@@ -140,7 +159,7 @@ struct Updater {
 static UPDATER: LazyLock<Updater> = LazyLock::new(Updater::default);
 
 static OFF_BY_ENV: LazyLock<bool> = LazyLock::new(|| {
-    env_disables_updates(std::env::var_os("HERDR_APP_NO_UPDATE").as_deref())
+    env_disables_updates(std::env::var_os("SYNTH_MUX_NO_UPDATE").as_deref())
 });
 
 fn env_disables_updates(value: Option<&std::ffi::OsStr>) -> bool {
@@ -154,12 +173,24 @@ pub fn disabled_by_env() -> bool {
     *OFF_BY_ENV
 }
 
+/// SYNTH_MUX_NO_UPDATE or `herdr_services: false`: no release service.
+fn blocked() -> bool {
+    disabled_by_env() || !crate::privacy::herdr_services()
+}
+
 pub fn automatic_updates() -> bool {
-    allows_apply(UPDATER.state.lock().unwrap().mode, disabled_by_env(), Apply::Automatic)
+    allows_apply(UPDATER.state.lock().unwrap().mode, blocked(), Apply::Automatic)
 }
 
 pub fn background_updates_allowed() -> bool {
-    !disabled_by_env() && UPDATER.state.lock().unwrap().mode != UpdateMode::Off
+    !blocked() && UPDATER.state.lock().unwrap().mode != UpdateMode::Off
+}
+
+/// `herdr_services` changed: an idle worker looks again (or stays idle).
+pub fn services_changed() {
+    let mut state = UPDATER.state.lock().unwrap();
+    state.refresh = state.mode != UpdateMode::Off;
+    UPDATER.wake.notify_one();
 }
 
 pub fn set_mode(mode: UpdateMode) {
@@ -205,6 +236,9 @@ impl Updater {
         if !state.checks {
             return Err("this build does not check for updates");
         }
+        if !crate::privacy::herdr_services() {
+            return Err(crate::privacy::OFF);
+        }
         if !state.checking {
             state.manual_check = true;
             self.wake.notify_one();
@@ -220,6 +254,9 @@ impl Updater {
         if state.available().is_none() {
             return Err("no update is available to download");
         }
+        if !crate::privacy::herdr_services() {
+            return Err(crate::privacy::OFF);
+        }
         if !state.downloading {
             state.download = state.offer.clone();
             state.downloading = true;
@@ -232,16 +269,23 @@ impl Updater {
     fn next_action(&self, deadline: Instant) -> Action {
         let mut state = self.state.lock().unwrap();
         loop {
+            let services = crate::privacy::herdr_services();
+            if !services {
+                state.manual_check = false;
+                if state.download.take().is_some() {
+                    state.downloading = false;
+                }
+            }
             if let Some(release) = state.download.take() {
                 return Action::Download(release);
             }
-            if state.manual_check || (state.mode != UpdateMode::Off && (state.refresh || Instant::now() >= deadline)) {
+            if state.manual_check || (services && state.mode != UpdateMode::Off && (state.refresh || Instant::now() >= deadline)) {
                 let manual = std::mem::take(&mut state.manual_check);
                 state.refresh = false;
                 state.checking = true;
                 return Action::Check { manual };
             }
-            state = if state.mode == UpdateMode::Off {
+            state = if state.mode == UpdateMode::Off || !services {
                 self.wake.wait(state).unwrap()
             } else {
                 self.wake.wait_timeout(state, deadline.saturating_duration_since(Instant::now())).unwrap().0
@@ -249,17 +293,18 @@ impl Updater {
         }
     }
 
-    fn check(&self, app: Option<&Path>, check_core_release: bool, releases: &str, manual: bool) -> Duration {
+    /// `app` and `core`: the release server of each, where it's checked at all.
+    fn check(&self, app: Option<(&Path, &str)>, core: Option<&str>, manual: bool) -> Duration {
         let allowed = || manual || self.state.lock().unwrap().mode != UpdateMode::Off;
         let mut succeeded = true;
-        if let Some(root) = app && allowed()
+        if let Some((root, releases)) = app && allowed()
             && let Err(error) = self.check_app(root, releases)
         {
             tracing::warn!("update check: {error}");
             crate::telemetry::count("app_update_failed");
             succeeded = false;
         }
-        if check_core_release && allowed() && let Err(error) = check_core_from(releases) {
+        if let Some(releases) = core && allowed() && let Err(error) = check_core_from(releases) {
             tracing::warn!("core update check: {error}");
             succeeded = false;
         }
@@ -328,7 +373,7 @@ impl Updater {
             return Ok(());
         }
 
-        tracing::info!("downloading Herdr {version}");
+        tracing::info!("downloading Synth Mux {version}");
         let work = beside(root, ".download");
         let _ = std::fs::remove_dir_all(&work);
         std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
@@ -375,6 +420,7 @@ pub fn status() -> serde_json::Value {
         "notes": crate::update_notes::notes(ready.as_deref()),
         "core": core(),
         "mode": mode,
+        // The mod API's own word for it, shared with Herdr: mods compare against it.
         "off_because": disabled_by_env().then_some("HERDR_APP_NO_UPDATE"),
         "checked": checked,
         "check_failed": failed,
@@ -391,7 +437,7 @@ pub fn download() -> Result<(), &'static str> {
     UPDATER.download()
 }
 
-/// Release builds start the worker even in Off, where it waits for a manual check or a mode change.
+/// With a release server, the worker starts even in Off, where it waits for a manual check or a mode change.
 pub fn start() {
     if disabled_by_env() {
         return;
@@ -399,7 +445,7 @@ pub fn start() {
     let app = checks_app();
     let core = checks_core();
     if app.is_none() && !core {
-        tracing::info!("a build from source: no updates");
+        tracing::info!("no release server: no updates");
         return;
     }
     {
@@ -409,12 +455,13 @@ pub fn start() {
         state.ready = app.as_deref().and_then(verified_stage);
     }
     std::thread::spawn(move || {
-        let releases = releases();
+        let releases = app_releases().unwrap_or_default();
+        let core = core.then(core_releases);
         let mut deadline = Instant::now() + Duration::from_secs(10);
         loop {
             match UPDATER.next_action(deadline) {
                 Action::Check { manual } => {
-                    let wait = UPDATER.check(app.as_deref(), core, &releases, manual);
+                    let wait = UPDATER.check(app.as_deref().map(|root| (root, releases.as_str())), core.as_deref(), manual);
                     deadline = Instant::now() + wait;
                 }
                 Action::Download(release) => {
@@ -465,7 +512,7 @@ fn after_update_target<'a>(have: &str, latest: Option<&'a CoreRelease>, generati
 
 /// `hc update` (terminals keep running; the app reconnects when the core restarts).
 pub fn update_core() {
-    if disabled_by_env() {
+    if blocked() {
         return;
     }
     {
@@ -518,6 +565,9 @@ fn latest_app(releases: &str) -> Result<Option<AppRelease>, String> {
 
 /// Downloads, checks and unpacks a release into `work`; returns the app inside.
 fn unpack(url: &str, sha: &str, work: &Path) -> Result<PathBuf, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let tarball = work.join("app.tar.gz");
     run(crate::spawn::command(system("curl")).args(["-fsSL", "--max-time", "600", "-o"]).arg(&tarball).arg(url))?;
     let bytes = std::fs::read(&tarball).map_err(|e| e.to_string())?;
@@ -575,6 +625,9 @@ pub(crate) fn sha256(bytes: &[u8]) -> String {
 }
 
 fn curl_text(url: &str) -> Result<String, String> {
+    if !crate::privacy::herdr_services() {
+        return Err(crate::privacy::OFF.into());
+    }
     let out = crate::spawn::command(system("curl")).args(["-fsSL", "--max-time", "30", url]).stdin(Stdio::null()).output().map_err(|e| format!("curl: {e}"))?;
     if !out.status.success() {
         return Err(format!("{url}: {}", String::from_utf8_lossy(&out.stderr).trim()));
@@ -593,20 +646,20 @@ fn run(cmd: &mut Command) -> Result<(), String> {
 
 fn exe_in(app: &Path) -> PathBuf {
     if cfg!(target_os = "macos") {
-        app.join("Contents/MacOS/Herdr")
+        app.join("Contents/MacOS/synth-mux")
     } else {
-        app.join(format!("herdr-app{}", std::env::consts::EXE_SUFFIX))
+        app.join(format!("synth-mux{}", std::env::consts::EXE_SUFFIX))
     }
 }
 
-/// What `herdr-app --version` says in this folder or bundle (`0.2.0`).
+/// What `synth-mux --version` says in this folder or bundle (`0.2.0`).
 fn version_of(app: &Path) -> Option<String> {
     let out = crate::spawn::command(exe_in(app)).arg("--version").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
     if !out.status.success() {
         return None;
     }
-    text.trim().strip_prefix("herdr-app ").map(str::to_owned)
+    text.trim().strip_prefix("synth-mux ").map(str::to_owned)
 }
 
 /// `a` is a later version than `b` (semver; `0.2.0-rc.1` comes before `0.2.0`).
@@ -673,11 +726,11 @@ pub fn leave_install_folder() {
 /// Recover a staged hotfix even when the previous window never quit cleanly.
 /// The inherited expected version allows only one automatic relaunch.
 pub fn apply_on_startup() -> bool {
-    let expected = std::env::var("HERDR_APP_UPDATE_EXPECTED").ok();
+    let expected = std::env::var("SYNTH_MUX_UPDATE_EXPECTED").ok();
     if let Some(expected) = &expected {
         // SAFETY: startup runs before any app threads. Do not leak the guard
         // into the core's environment and every terminal it later starts.
-        unsafe { std::env::remove_var("HERDR_APP_UPDATE_EXPECTED") };
+        unsafe { std::env::remove_var("SYNTH_MUX_UPDATE_EXPECTED") };
         if expected != env!("CARGO_PKG_VERSION") {
             tracing::warn!("update: relaunched as {}, expected {expected}; not retrying", env!("CARGO_PKG_VERSION"));
         }
@@ -757,7 +810,7 @@ fn swap(root: &Path) -> std::io::Result<()> {
 #[cfg(windows)]
 fn register_windows_install(root: &Path) {
     let Some(local) = std::env::var_os("LOCALAPPDATA") else { return };
-    let install = PathBuf::from(local).join("Programs").join("herdr-app");
+    let install = PathBuf::from(local).join("Programs").join("synth-mux");
     if !install.canonicalize().is_ok_and(|path| path == root) {
         return;
     }
@@ -796,7 +849,7 @@ fn relaunch_expected(expected: Option<&str>) -> bool {
     let script = format!("Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Process '{exe}'", std::process::id());
     let mut command = crate::spawn::command("powershell");
     if let Some(expected) = expected {
-        command.env("HERDR_APP_UPDATE_EXPECTED", expected);
+        command.env("SYNTH_MUX_UPDATE_EXPECTED", expected);
     }
     let spawned = command
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])
@@ -826,14 +879,14 @@ fn relaunch_expected(expected: Option<&str>) -> bool {
         use std::os::unix::process::CommandExt;
         let mut command = Command::new("sh");
         if let Some(expected) = expected {
-            command.env("HERDR_APP_UPDATE_EXPECTED", expected);
+            command.env("SYNTH_MUX_UPDATE_EXPECTED", expected);
         }
         command
             .arg("-c")
             .arg(script)
             .arg(std::process::id().to_string());
-        if bundle && let Some(value) = std::env::var_os("HERDR_APP_NO_UPDATE") {
-            let mut assignment = std::ffi::OsString::from("HERDR_APP_NO_UPDATE=");
+        if bundle && let Some(value) = std::env::var_os("SYNTH_MUX_NO_UPDATE") {
+            let mut assignment = std::ffi::OsString::from("SYNTH_MUX_NO_UPDATE=");
             assignment.push(value);
             command.arg("--env").arg(assignment);
         }
@@ -898,7 +951,7 @@ pub fn after_update(connected: std::sync::Arc<crate::hc::Core>) {
             }
             core.updating = true;
         }
-        let latest = latest_core(&releases()).map_err(|e| tracing::warn!("core release check after app update: {e}")).ok();
+        let latest = latest_core(&core_releases()).map_err(|e| tracing::warn!("core release check after app update: {e}")).ok();
         if !automatic_updates() {
             CORE.lock().unwrap().updating = false;
             return;
@@ -946,7 +999,7 @@ mod tests {
     fn write_version_script(exe: &Path, version: &str) {
         // Write in a child so parallel tests can't fork while the parent holds the executable open for writing.
         run(Command::new("sh")
-            .args(["-c", "printf '#!/bin/sh\\necho herdr-app %s\\n' \"$2\" > \"$1\" && chmod +x \"$1\"", "sh"])
+            .args(["-c", "printf '#!/bin/sh\\necho synth-mux %s\\n' \"$2\" > \"$1\" && chmod +x \"$1\"", "sh"])
             .arg(exe)
             .arg(version)).unwrap();
     }
@@ -1102,14 +1155,14 @@ mod tests {
         assert!(matches!(action, Action::Check { manual: true }));
         check.join().unwrap();
         let request_paths = || std::mem::take(&mut *requests.lock().unwrap());
-        assert_eq!(updater.check(Some(&root), true, &releases, true), EVERY);
+        assert_eq!(updater.check(Some((&root, &releases)), Some(&releases), true), EVERY);
         assert_eq!(request_paths(), ["/app/latest.json", "/core/latest.json"]);
         assert_eq!(core().ready.as_deref(), Some("99.0.0"));
         assert_eq!(updater.state.lock().unwrap().available(), Some("99.0.0"));
 
         updater.set_mode(UpdateMode::Notify);
         assert!(matches!(updater.next_action(Instant::now() + EVERY), Action::Check { manual: false }));
-        assert_eq!(updater.check(Some(&root), true, &releases, false), EVERY);
+        assert_eq!(updater.check(Some((&root, &releases)), Some(&releases), false), EVERY);
         assert_eq!(request_paths(), ["/app/latest.json", "/core/latest.json"]);
         assert!(!beside(&root, ".new").exists());
 
@@ -1129,7 +1182,7 @@ mod tests {
         let auto_root = work.join("auto-install");
         let auto = Updater::default();
         assert!(matches!(auto.next_action(Instant::now()), Action::Check { manual: false }));
-        assert_eq!(auto.check(Some(&auto_root), true, &releases, false), EVERY);
+        assert_eq!(auto.check(Some((&auto_root, &releases)), Some(&releases), false), EVERY);
         assert_eq!(request_paths(), ["/app/latest.json", "/app/99.0.0/changelog.md", "/app.tar.gz", "/core/latest.json"]);
         for root in [root, auto_root] {
             assert_eq!(staged_version(&root).as_deref(), Some("99.0.0"));
@@ -1138,6 +1191,17 @@ mod tests {
         drop(TcpStream::connect(address).unwrap());
         server.join().unwrap();
         std::fs::remove_dir_all(work).unwrap();
+    }
+
+    #[test]
+    fn app_updates_need_a_release_server_and_never_use_herdrs() {
+        let server = |url: &str| app_release_server(Some(url.into()));
+        assert_eq!(app_release_server(None), None);
+        for url in ["", " ", "https://releases.herdr.dev", "https://releases.herdr.dev/", "HTTPS://Releases.Herdr.Dev:443/x", "herdr.dev"] {
+            assert_eq!(server(url), None, "{url}");
+        }
+        assert_eq!(server("https://example.com/mux/").as_deref(), Some("https://example.com/mux"));
+        assert_eq!(server("http://127.0.0.1:8000").as_deref(), Some("http://127.0.0.1:8000"));
     }
 
     #[test]
@@ -1169,7 +1233,7 @@ mod tests {
         for manager in ["nix", "homebrew", "mise", "system package manager"] {
             CORE.lock().unwrap().error = Some("an earlier update failed".into());
             set_core(Some("0.1.18".into()), Some(manager.into()));
-            check_core_from(&releases()).unwrap();
+            check_core_from(&core_releases()).unwrap();
             assert_eq!(core().ready.as_deref(), Some("0.1.20"));
             update_core();
             let state = core();
@@ -1333,7 +1397,7 @@ mod tests {
     #[ignore = "downloads the current release; runs real codesign on isolated bundles"]
     fn macos_unpack_preserves_release_signature_and_prepares_dev_builds() {
         let version = env!("CARGO_PKG_VERSION");
-        let manifest: serde_json::Value = serde_json::from_str(&curl_text(&format!("{}/app/{version}/manifest.json", releases())).unwrap()).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&curl_text(&format!("{}/app/{version}/manifest.json", app_releases().unwrap())).unwrap()).unwrap();
         let work = std::env::temp_dir().join(format!("herdr-signature-test-{}", std::process::id()));
         let signed = work.join("signed");
         let reference = work.join("reference");
@@ -1345,7 +1409,7 @@ mod tests {
         assert_eq!(release_signature(signature.status.success(), &String::from_utf8_lossy(&signature.stderr)), Ok(true));
         run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(&app)).unwrap();
         run(Command::new("tar").arg("-xzf").arg(signed.join("app.tar.gz")).arg("-C").arg(&reference)).unwrap();
-        for file in ["Contents/Info.plist", "Contents/MacOS/Herdr", "Contents/_CodeSignature/CodeResources"] {
+        for file in ["Contents/Info.plist", "Contents/MacOS/synth-mux", "Contents/_CodeSignature/CodeResources"] {
             assert_eq!(std::fs::read(app.join(file)).unwrap(), std::fs::read(reference.join(PACKED).join(file)).unwrap(), "{file} was modified");
         }
         for kind in ["adhoc", "unsigned"] {

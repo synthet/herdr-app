@@ -1,4 +1,9 @@
-# Herdr changelog
+# Synth Mux changelog
+
+<!-- Derived from Herdr. Modified by the Synth Mux project in 2026. -->
+
+Synth Mux is a fork of Herdr. The entries up to 0.1.21 are Herdr's release notes,
+kept as they were published. What the fork itself changed is in UPSTREAM.md.
 
 ## [0.1.21] - 2026-12-08
 

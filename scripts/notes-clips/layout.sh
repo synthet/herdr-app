@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 sandbox() { bash scripts/sandbox "$@"; }
 case ${1:?setup, play or crop} in
   crop) echo '960:488:320:0' ;;
   setup)
-    scene_home="$HERDR_APP_SANDBOX_USER_HOME"
+    scene_home="$SYNTH_MUX_SANDBOX_USER_HOME"
     project="$scene_home/projects/website"
     bun -e '
       import { mkdir } from "node:fs/promises";

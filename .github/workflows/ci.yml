@@ -1,3 +1,5 @@
+# Derived from Herdr. Modified by the Synth Mux project in 2026.
+# SPDX-License-Identifier: Apache-2.0
 # Build and test every supported platform; release.yml handles packaging.
 #
 # Rust caches use one pinned toolchain and only master pushes save, so PR
@@ -112,9 +114,9 @@ jobs:
       - name: Pick packages
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            echo "PKGS=-p herdr-app -p herdr-shell" >>"$GITHUB_ENV"
+            echo "PKGS=-p synth-mux -p herdr-shell" >>"$GITHUB_ENV"
           else
-            echo "PKGS=-p herdr-app" >>"$GITHUB_ENV"
+            echo "PKGS=-p synth-mux" >>"$GITHUB_ENV"
           fi
       - name: Build tests
         run: |
