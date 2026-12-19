@@ -40,9 +40,10 @@ generated, or are read whole by a program, so they are listed here instead:
   other. Set `HC_SESSION` to run one of them on a session of its own.
 - **The mod API.** Mods import from `"herdr"`, and its declarations keep their
   names, so mods and layouts made for Herdr work here.
-- **Release notes up to 0.1.21** in [CHANGELOG.md](CHANGELOG.md) are Herdr's.
+- **Release notes that came from upstream** in [CHANGELOG.md](CHANGELOG.md) are Herdr's.
 
 ## Taking upstream changes
 
-Merge an upstream commit on its own branch, keep rebranding out of that merge,
-then update the commit and submodule above.
+`python scripts/fork.py status` shows what is new in Herdr. [fork/README.md](fork/README.md)
+explains how it is merged and how conflicts are settled. The fork's changes are listed, with
+the reason for each, in [fork/fork.toml](fork/fork.toml). `fork.py finish` updates the table above.

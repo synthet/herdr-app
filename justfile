@@ -95,3 +95,7 @@ install:
 [windows]
 install:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-windows.ps1
+
+# Merge upstream Herdr and keep the fork's changes: fork/README.md.
+fork *args:
+    {{ if os() == "windows" { "python" } else { "python3" } }} scripts/fork.py {{args}}

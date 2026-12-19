@@ -91,10 +91,19 @@ On Linux, test UI changes in the sandbox: `scripts/sandbox up`, then `do
 on your screen. Never fake input on a real display. Run `scripts/sandbox
 down` when done.
 
+## Upstream
+
+`herdrdev/herdr-app` is read only: never push or open a pull request there, and
+pass `--repo synthet/herdr-app` to every `gh` command, which defaults to it.
+Merge its commits with `scripts/fork.py`, never a plain `git merge`. Read
+`fork/README.md` first; the skills `sync-upstream`, `resolve-upstream-conflicts`
+and `fork-change` in `.claude/skills/` give the steps. Anything that makes this
+fork differ from Herdr gets an entry in `fork/fork.toml`, in the same commit.
+
 ## Contributing
 
 Work on a branch and open a pull request to `master`. CI must pass and Can
-approves; merges are squashed. Commit messages: lowercase conventional
+approves; merges are squashed, except upstream syncs, which need a merge commit. Commit messages: lowercase conventional
 commits, single line, no AI co-author lines. Only Can releases (a `v*` tag, after `just api-bless` and `just pre-release`).
 
 CHANGELOG.md: every release gets a `## [x.y.z] - YYYY-MM-DD` section

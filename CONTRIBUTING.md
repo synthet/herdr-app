@@ -18,4 +18,6 @@ The mod API (`gpui-kit.d.ts` and `defaults/herdr.d.ts`) is locked in `api/` and 
 
 Files taken from Herdr keep their notices. Add `Derived from Herdr. Modified by the Synth Mux project in <year>.` to the top of one when you first change it, or list it in [UPSTREAM.md](UPSTREAM.md) if its format has no comments.
 
+A change that makes Synth Mux differ from Herdr also gets an entry in `fork/fork.toml`, so that merging new Herdr commits can't lose it. See [keeping the fork on top of Herdr](fork/README.md).
+
 When dependencies or bundled assets change, update their licenses and run `just notices`. See [licenses](licenses/README.md).
