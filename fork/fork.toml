@@ -237,6 +237,13 @@ files = [".github/workflows/release.yml"]
 require = [{ file = ".github/workflows/release.yml", text = "vars.SYNTH_MUX_PUBLISH == 'true'" }]
 forbid = [{ paths = [".github/workflows/**"], pattern = "triggering_actor == 'ogulcancelik'" }]
 
+[[delta]]
+id = "fork-maintainer"
+why = "This fork has its own maintainer, so Herdr's doesn't approve its merges, API changes or releases."
+files = ["AGENTS.md"]
+require = [{ file = "AGENTS.md", text = "`synthet` maintains" }]
+forbid = [{ paths = ["AGENTS.md"], pattern = 'Can approves|Only Can releases|needs Can|discuss with Can|and Can$' }]
+
 # Every place that names a herdr.dev address. Upstream code that adds another one
 # may contact Herdr's servers, so it needs a look before it is listed here.
 [[delta]]
