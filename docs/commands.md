@@ -414,7 +414,7 @@ Show an agent by position (1 = first), in the same navigation order as `agent.ne
 
 ## `agent.urgent`
 
-Show the next agent that needs you (blocked, else done), in the navigation order.
+Show the next agent that needs you (blocked, else done), in the navigation order. Agents in collapsed groups come last.
 
 No arguments.
 

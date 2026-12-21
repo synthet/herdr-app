@@ -179,7 +179,8 @@ the highlighted line shows where it will land.
   `agent.prev`, `agent.select {index}` (1 = first) and `agent.urgent` use that order.
   Synth Mux keeps the last published order until the next call or app restart,
   skips agents that are gone or listed in `hidden` (such as collapsed groups),
-  and appends newly arrived unlisted agents in model order.
+  and appends newly arrived unlisted agents in model order. `agent.urgent` tries
+  `hidden` agents when no other agent needs you.
 
 ## Layouts: `layouts/<name>.json`
 
@@ -895,7 +896,7 @@ The main ones:
   Shift+click with a selection moves its end to the clicked cell, keeping its start.
   Terminals display Kitty graphics, including Unicode placeholder images used by
   programs such as yazi; partial images and scrolling follow the placeholder cells.
-- Agents: `agent.next`, `agent.prev`, `agent.select {index}`, `agent.urgent` (next blocked, else done, in navigation order), `agent.focus {terminal}`.
+- Agents: `agent.next`, `agent.prev`, `agent.select {index}`, `agent.urgent` (next blocked, else done, in navigation order; collapsed groups last), `agent.focus {terminal}`.
 - Layout: `layout.switch {name?}`, `layout.toggle {id}`, `layout.show {id}`, `layout.hide {id}`,
   `layout.resize {id, px | weight}`, `layout.select {stack, child}`, `layout.set {layout}`
   (personal tree edits; on shipped layouts only click/look fields change),

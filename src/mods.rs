@@ -590,7 +590,7 @@ pub fn final_cleanup(core: std::sync::Arc<crate::hc::Core>, deadline: std::time:
 
 /// Navigation order set by the mod that lists agents.
 /// `order` is the preferred display order; `hidden` lists agents in collapsed groups
-/// that `agent.next`, `agent.prev`, `agent.select`, and `agent.urgent` should skip.
+/// that `agent.next`, `agent.prev` and `agent.select` skip, and `agent.urgent` tries last.
 #[derive(Default)]
 struct AgentOrder {
     order: Vec<String>,
@@ -618,7 +618,7 @@ pub fn agent_order(available: Vec<String>) -> Vec<String> {
 }
 
 /// Full navigation order including hidden (collapsed-group) agents, used as a
-/// fallback for agent blocks when every sidebar group is collapsed.
+/// fallback for agent blocks when every sidebar group is collapsed, and for `agent.urgent`.
 pub fn all_agent_order(available: Vec<String>) -> Vec<String> {
     AGENT_ORDER.with(|s| {
         let state = s.borrow();

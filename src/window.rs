@@ -1705,7 +1705,7 @@ impl AppWindow {
         mods::agent_order(m.all_addresses().into_iter().filter(|a| m.status(a).is_some()).collect())
     }
 
-    /// Full agent order including collapsed groups, used as a fallback when every group is collapsed.
+    /// Full agent order including collapsed groups, used as a fallback when no visible agent fits.
     fn all_agent_order(&self) -> Vec<String> {
         let m = &self.model;
         mods::all_agent_order(m.all_addresses().into_iter().filter(|a| m.status(a).is_some()).collect())
@@ -4052,16 +4052,16 @@ impl AppWindow {
                 self.focus_agent(&addr);
             }
             "agent.urgent" => {
-                let order = self.agent_order();
-                let blocked: Vec<String> = order.iter().filter(|a| self.model.status(a) == Some("blocked")).cloned().collect();
-                let pool = if !blocked.is_empty() {
-                    blocked
-                } else {
-                    order.iter().filter(|a| self.model.status(a) == Some("done")).cloned().collect()
+                // Agents in collapsed groups count only when no visible agent needs you.
+                let waiting = |order: Vec<String>| {
+                    ["blocked", "done"]
+                        .into_iter()
+                        .map(|word| order.iter().filter(|a| self.model.status(a) == Some(word)).cloned().collect::<Vec<String>>())
+                        .find(|pool| !pool.is_empty())
                 };
-                if pool.is_empty() {
+                let Some(pool) = waiting(self.agent_order()).or_else(|| waiting(self.all_agent_order())) else {
                     return;
-                }
+                };
                 let current = self.shown_agent().map(|a| self.root_agent(&a));
                 let next = match current.and_then(|c| pool.iter().position(|a| *a == c)) {
                     Some(i) => (i + 1) % pool.len(),
@@ -8707,7 +8707,7 @@ export default class extends View {
             // Prev from t2 wraps to t3.
             this.run_as("agent.prev", json!({}), false, window, cx);
             assert_eq!(this.model.focused_pane().as_deref(), Some("p3"));
-            // agent.urgent skips collapsed blocked t1 and picks visible blocked t3.
+            // agent.urgent prefers visible blocked t3 over collapsed blocked t1.
             this.model.focus_pane("p2");
             this.agent = None;
             this.run_as("agent.urgent", json!({}), false, window, cx);
@@ -8715,6 +8715,10 @@ export default class extends View {
             // agent.select index 3 does not reach collapsed t1.
             let reply = this.run_as("agent.select", json!({ "index": 3 }), false, window, cx);
             assert!(reply.get("error").is_some(), "{reply}");
+            // With no visible agent waiting, agent.urgent reaches collapsed blocked t1.
+            this.model.set_word("t3", Some("working".into()), Some("claude".into()), false);
+            this.run_as("agent.urgent", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p1"));
         }));
     }
 
