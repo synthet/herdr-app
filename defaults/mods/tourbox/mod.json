@@ -1,0 +1,18 @@
+{
+  "place": "none",
+  "title": "TourBox",
+  "overlay": {
+    "kind": "dialog",
+    "width": 620,
+    "height": 560
+  },
+  "palette": [
+    {
+      "title": "TourBox control map",
+      "command": "mod.open",
+      "args": { "name": "tourbox" },
+      "group": "TourBox",
+      "words": "controller knob dial preset keys hardware"
+    }
+  ]
+}

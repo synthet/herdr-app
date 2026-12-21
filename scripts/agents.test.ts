@@ -1,3 +1,4 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
 import { test, expect } from "bun:test";
 import { readFile } from "node:fs/promises";
 
@@ -343,4 +344,99 @@ test("a title's leading emoji stays, a status glyph before it goes", () => {
   // An emoji is a name a person chose: alone, or beside the program's name, it is the row's name.
   expect(row("🔴")).toBe("🔴");
   expect(row("🔴 claude")).toBe("🔴 claude");
+});
+
+test("agents mod passes folded groups as hidden to setAgentOrder", () => {
+  const program = { name: "Claude", key: "claude", agent: true };
+  const list = [
+    { address: "t1", pane: "p1", tab: "tb1", space: "s1", space_name: "Alpha", program, title: "A", status: "blocked", seq: 3 },
+    { address: "t2", pane: "p2", tab: "tb2", space: "s1", space_name: "Alpha", program, title: "B", status: "working", seq: 2 },
+    { address: "t3", pane: "p3", tab: "tb3", space: "s2", space_name: "Beta", program, title: "C", status: "idle", seq: 1 },
+  ];
+  const calls: { order: string[]; opts: { hidden?: string[] } | undefined }[] = [];
+  let sort = "priority";
+  let width = 268;
+  const { agents } = harness([], {
+    agents: () => list,
+    terminals: () => list.map(a => ({ ...a, state: "live", labels: {} })),
+    panes: () => list.map(a => ({ tab: a.tab, terminal: a.address, program, title: a.title })),
+    focused: () => null,
+    spaces: () => [{ tabs: list.map(a => ({ id: a.tab, name: a.title, named: true })) }],
+    layout: () => ({ id: "sidebar", size: { px: width } }),
+    shared: () => sort,
+    theme: () => ({}),
+    setAgentOrder: (order: string[], opts?: { hidden?: string[] }) => calls.push({ order, opts }),
+    div: element, v_flex: element, h_flex: element, svg: element, image: element,
+  });
+
+  // Fold the Idle priority section (sec-1) and verify t3 moves into hidden.
+  agents.folded.add("sec-1");
+  agents.render({});
+  expect(calls.at(-1)).toEqual({ order: ["t1", "t2"], opts: { hidden: ["t3"] } });
+
+  // Narrow rail has no collapsible headers, so all agents stay navigable.
+  width = 44;
+  agents.render({});
+  expect(calls.at(-1)).toEqual({ order: ["t1", "t2", "t3"], opts: { hidden: [] } });
+
+  // Grouped by space: folding Alpha hides t1 and t2 while keeping Beta (t3).
+  width = 268;
+  sort = "grouped";
+  agents.folded.clear();
+  agents.folded.add("sp-s1");
+  agents.render({});
+  expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t2"] } });
+});
+
+test("sheet-side AgentList skips collapsed Idle and folded groups in setAgentOrder", async () => {
+  const sheetSource = (await readFile(new URL("../defaults/mods/sheet-side/agents.js", import.meta.url), "utf8"))
+    .replace(/^import .*;\r?\n/gm, "")
+    .replace("export const groupedBySpace", "const groupedBySpace")
+    .replace("export class AgentList", "class AgentList");
+  const program = { name: "Claude", key: "claude", agent: true };
+  const list = [
+    { address: "t1", pane: "p1", tab: "tb1", space: "s1", space_name: "Alpha", program, title: "A", status: "blocked", seq: 3, pinned: false },
+    { address: "t2", pane: "p2", tab: "tb2", space: "s1", space_name: "Alpha", program, title: "B", status: "working", seq: 2, pinned: false },
+    { address: "t3", pane: "p3", tab: "tb3", space: "s2", space_name: "Beta", program, title: "C", status: "idle", seq: 1, pinned: false },
+  ];
+  const calls: { order: string[]; opts: { hidden?: string[] } | undefined }[] = [];
+  let sort = "priority";
+  const data = new Map<string, string>();
+  const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) };
+  const globals = {
+    div: element, image: element, svg: element, h_flex: element,
+    agents: () => list,
+    terminals: () => list.map(a => ({ ...a, state: "live", labels: {} })),
+    panes: () => list.map(a => ({ tab: a.tab, terminal: a.address, program, title: a.title })),
+    focused: () => null,
+    spaces: () => [{ tabs: list.map(a => ({ id: a.tab, name: a.title, named: true })) }],
+    hc: async () => ({ code: 0 }),
+    run: () => {},
+    shared: () => sort,
+    setAgentOrder: (order: string[], opts?: { hidden?: string[] }) => calls.push({ order, opts }),
+    window: () => ({ visible: true }),
+    layoutOptions: () => ({ helpers: "show" }),
+    localStorage: storage,
+  };
+  const AgentList = new Function(...Object.keys(globals), `${sheetSource}; return AgentList;`)(...Object.values(globals));
+  const sheet = new AgentList({ timer: { every() {} } }, false);
+
+  // Idle starts collapsed by default in Priority sort, so t3 is hidden.
+  sheet.rows({}, false);
+  expect(calls.at(-1)).toEqual({ order: ["t1", "t2"], opts: { hidden: ["t3"] } });
+
+  // Opening Idle includes t3 again.
+  sheet.idleOpen = true;
+  sheet.rows({}, false);
+  expect(calls.at(-1)).toEqual({ order: ["t1", "t2", "t3"], opts: { hidden: [] } });
+
+  // Folding a space group in Grouped-by-space mode hides its agents.
+  sort = "grouped";
+  sheet.folded.add("space-s1");
+  sheet.rows({}, false);
+  expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t2"] } });
+
+  // Rail mode exposes all agents without group folds.
+  sheet.rows({}, true);
+  expect(calls.at(-1)).toEqual({ order: ["t1", "t2", "t3"], opts: { hidden: [] } });
 });

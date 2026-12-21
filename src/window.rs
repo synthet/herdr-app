@@ -1705,6 +1705,12 @@ impl AppWindow {
         mods::agent_order(m.all_addresses().into_iter().filter(|a| m.status(a).is_some()).collect())
     }
 
+    /// Full agent order including collapsed groups, used as a fallback when every group is collapsed.
+    fn all_agent_order(&self) -> Vec<String> {
+        let m = &self.model;
+        mods::all_agent_order(m.all_addresses().into_iter().filter(|a| m.status(a).is_some()).collect())
+    }
+
     /// The agent an agent block shows: the chosen one while it lives, else the
     /// focused pane if it's an agent, else the first agent.
     fn shown_agent(&self) -> Option<String> {
@@ -1714,6 +1720,7 @@ impl AppWindow {
             .filter(|a| self.live.contains_key(a))
             .or_else(|| focused.filter(|a| self.model.status(a).is_some()))
             .or_else(|| self.agent_order().into_iter().next())
+            .or_else(|| self.all_agent_order().into_iter().next())
     }
 
     /// The terminal view showing `addr` in an agent block: its pane's, or the block's own.
@@ -4042,6 +4049,25 @@ impl AppWindow {
                 let Some(addr) = usize::try_from(index).ok().and_then(|i| self.agent_order().into_iter().nth(i)) else {
                     return self.fail("no such agent");
                 };
+                self.focus_agent(&addr);
+            }
+            "agent.urgent" => {
+                let order = self.agent_order();
+                let blocked: Vec<String> = order.iter().filter(|a| self.model.status(a) == Some("blocked")).cloned().collect();
+                let pool = if !blocked.is_empty() {
+                    blocked
+                } else {
+                    order.iter().filter(|a| self.model.status(a) == Some("done")).cloned().collect()
+                };
+                if pool.is_empty() {
+                    return;
+                }
+                let current = self.shown_agent().map(|a| self.root_agent(&a));
+                let next = match current.and_then(|c| pool.iter().position(|a| *a == c)) {
+                    Some(i) => (i + 1) % pool.len(),
+                    None => 0,
+                };
+                let addr = pool[next].clone();
                 self.focus_agent(&addr);
             }
             // ---- layout
@@ -8628,6 +8654,67 @@ export default class extends View {
                 assert!(reply.get("error").is_some(), "{reply}");
                 assert_eq!(this.model.focused_pane().as_deref(), Some("p1"), "invalid index {index} leaves focus alone");
             }
+        }));
+    }
+
+    #[test]
+    fn agent_navigation_skips_collapsed_groups_and_jumps_urgent() {
+        in_own_process("agent_nav_skips_hidden");
+    }
+
+    #[gpui::test]
+    fn agent_nav_skips_hidden(cx: &mut gpui::TestAppContext) {
+        use serde_json::json;
+        if !running_alone("agent_nav_skips_hidden") {
+            return;
+        }
+        let (view, cx) = open_window(cx, "order", r#"
+            import { View, div } from "gpui-kit";
+            import { setAgentOrder } from "herdr";
+            export default class Order extends View {
+                render() {
+                    setAgentOrder(["t2", "t3"], { hidden: ["t1"] });
+                    return div();
+                }
+            }
+        "#, json!({
+            "id": "root", "type": "block", "content": { "mod": "order" }
+        }));
+        cx.update(|_, cx| view.update(cx, |this, _| {
+            this.folders.retain(|id, _| id == "order");
+            this.model = crate::model::Model::default();
+            let mut tab = crate::model::Tab::new("tb1", "", "p1", "t1");
+            tab.root.split("p1", super::Axis::Row, crate::model::pane("p2", "t2"), "s1".into());
+            tab.root.split("p2", super::Axis::Row, crate::model::pane("p3", "t3"), "s2".into());
+            this.model.add_space("sp1", "", "/tmp", tab);
+            this.model.set_word("t1", Some("blocked".into()), Some("claude".into()), false);
+            this.model.set_word("t2", Some("working".into()), Some("codex".into()), false);
+            this.model.set_word("t3", Some("blocked".into()), Some("claude".into()), false);
+        }));
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        cx.update(|window, cx| view.update(cx, |this, cx| {
+            // Starting focused on collapsed t1: agent.next pulls focus to first visible agent (t2).
+            this.model.focus_pane("p1");
+            this.agent = None;
+            this.run_as("agent.next", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p2"));
+            // Next cycles to t3, then wraps to t2 (never entering collapsed t1).
+            this.run_as("agent.next", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p3"));
+            this.run_as("agent.next", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p2"));
+            // Prev from t2 wraps to t3.
+            this.run_as("agent.prev", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p3"));
+            // agent.urgent skips collapsed blocked t1 and picks visible blocked t3.
+            this.model.focus_pane("p2");
+            this.agent = None;
+            this.run_as("agent.urgent", json!({}), false, window, cx);
+            assert_eq!(this.model.focused_pane().as_deref(), Some("p3"));
+            // agent.select index 3 does not reach collapsed t1.
+            let reply = this.run_as("agent.select", json!({ "index": 3 }), false, window, cx);
+            assert!(reply.get("error").is_some(), "{reply}");
         }));
     }
 

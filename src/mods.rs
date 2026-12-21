@@ -588,11 +588,42 @@ pub fn final_cleanup(core: std::sync::Arc<crate::hc::Core>, deadline: std::time:
     body();
 }
 
-/// Navigation order set by the mod that lists agents, with stale entries removed and new agents appended.
+/// Navigation order set by the mod that lists agents.
+/// `order` is the preferred display order; `hidden` lists agents in collapsed groups
+/// that `agent.next`, `agent.prev`, `agent.select`, and `agent.urgent` should skip.
+#[derive(Default)]
+struct AgentOrder {
+    order: Vec<String>,
+    hidden: Vec<String>,
+}
+
+/// Navigation order set by the mod that lists agents, skipping explicitly hidden
+/// (collapsed-group) addresses while still appending newly arrived agents not in `hidden`.
 pub fn agent_order(available: Vec<String>) -> Vec<String> {
     AGENT_ORDER.with(|s| {
+        let state = s.borrow();
         let mut order = Vec::new();
-        for addr in s.borrow().iter().chain(available.iter()) {
+        for addr in state.order.iter() {
+            if available.contains(addr) && !order.contains(addr) {
+                order.push(addr.clone());
+            }
+        }
+        for addr in available.iter() {
+            if !state.hidden.contains(addr) && !order.contains(addr) {
+                order.push(addr.clone());
+            }
+        }
+        order
+    })
+}
+
+/// Full navigation order including hidden (collapsed-group) agents, used as a
+/// fallback for agent blocks when every sidebar group is collapsed.
+pub fn all_agent_order(available: Vec<String>) -> Vec<String> {
+    AGENT_ORDER.with(|s| {
+        let state = s.borrow();
+        let mut order = Vec::new();
+        for addr in state.order.iter().chain(available.iter()) {
             if available.contains(addr) && !order.contains(addr) {
                 order.push(addr.clone());
             }
@@ -722,7 +753,7 @@ thread_local! {
     /// re-render when they change.
     static SNAPSHOT: RefCell<Snapshot> = RefCell::new(Snapshot::default());
     static PANE_VIEWS: RefCell<HashMap<String, gpui::WeakEntity<crate::terminal::TerminalView>>> = RefCell::new(HashMap::new());
-    static AGENT_ORDER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static AGENT_ORDER: RefCell<AgentOrder> = const { RefCell::new(AgentOrder { order: Vec::new(), hidden: Vec::new() }) };
     static SHARED: RefCell<Option<SharedStore>> = const { RefCell::new(None) };
     /// Where key commands for each loaded copy go: (copy, mod, sender).
     static COMMANDS: RefCell<Vec<(u64, String, async_channel::Sender<String>)>> = const { RefCell::new(Vec::new()) };
@@ -1513,7 +1544,9 @@ fn module(inst: Instance, copy: u64) -> HostModule {
         .function("agents", reader(reads.clone(), "agents", |s| &s.agents))
         .function("panes", reader(reads.clone(), "panes", |s| &s.panes))
         .function("setAgentOrder", |a| {
-            AGENT_ORDER.with(|s| *s.borrow_mut() = strings(a.get(0)));
+            let order = strings(a.get(0));
+            let hidden = strings(a.get(1).and_then(|o| o.get("hidden")));
+            AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder { order, hidden });
             Ok(HostValue::Null)
         })
         .function("setWindowTitle", |a| {
@@ -2377,14 +2410,41 @@ mod tests {
     #[test]
     fn navigation_follows_mod_order() {
         let available = || vec!["t1".into(), "t2".into(), "t3".into()];
-        AGENT_ORDER.with(|s| s.borrow_mut().clear());
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder::default());
         assert_eq!(agent_order(available()), available());
-        AGENT_ORDER.with(|s| *s.borrow_mut() = vec!["t3".into(), "gone".into(), "t1".into(), "t3".into()]);
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder {
+            order: vec!["t3".into(), "gone".into(), "t1".into(), "t3".into()],
+            hidden: Vec::new(),
+        });
         assert_eq!(agent_order(available()), vec!["t3", "t1", "t2"]);
         assert!(agent_order(Vec::new()).is_empty());
-        AGENT_ORDER.with(|s| *s.borrow_mut() = vec!["t2".into(), "t1".into(), "t3".into()]);
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder {
+            order: vec!["t2".into(), "t1".into(), "t3".into()],
+            hidden: Vec::new(),
+        });
         assert_eq!(agent_order(available()), vec!["t2", "t1", "t3"]);
-        AGENT_ORDER.with(|s| s.borrow_mut().clear());
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder::default());
+    }
+
+    #[test]
+    fn navigation_skips_hidden_collapsed_groups_while_keeping_new_agents() {
+        let available = || vec!["t1".into(), "t2".into(), "t3".into(), "t4".into()];
+        // t3 is in a collapsed group; t4 is newly arrived (in neither order nor hidden).
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder {
+            order: vec!["t2".into(), "t1".into()],
+            hidden: vec!["t3".into(), "gone".into()],
+        });
+        assert_eq!(agent_order(available()), vec!["t2", "t1", "t4"]);
+        assert_eq!(all_agent_order(available()), vec!["t2", "t1", "t3", "t4"]);
+
+        // When every group is collapsed, agent_order is empty while all_agent_order still falls back.
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder {
+            order: Vec::new(),
+            hidden: available(),
+        });
+        assert!(agent_order(available()).is_empty());
+        assert_eq!(all_agent_order(available()), available());
+        AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder::default());
     }
 
     #[test]

@@ -264,3 +264,12 @@ require = [
   { file = ".github/workflows/release.yml", text = 'lipo "$bin" -verify_arch x86_64' },
   { file = ".github/workflows/release.yml", text = 'lipo "$bin" -verify_arch arm64' },
 ]
+
+[[delta]]
+id = "tourbox-and-agent-nav"
+why = "Skip collapsed sidebar groups in agent navigation, add agent.urgent, ship the tourbox reference mod, and include TourBox preset tooling."
+files = ["src/mods.rs", "src/commands.rs", "src/window.rs", "defaults/herdr.d.ts", "defaults/AGENTS.md", "src/SKILL.md", "defaults/mods/sheet-side/agents.js", "defaults/mods/agents/main.js", "defaults/mods/tourbox/**", "extras/tourbox/**"]
+require = [
+  { file = "src/commands.rs", text = '"agent.urgent"' },
+  { file = "defaults/herdr.d.ts", text = "options?: { hidden?: string[] }" },
+]
