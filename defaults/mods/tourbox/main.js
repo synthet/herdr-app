@@ -281,16 +281,15 @@ export default class TourBox extends View {
           ),
       )
       .child(
-        h_flex()
+        v_flex()
           .flex_none()
           .pt(6)
+          .gap(2)
           .border_t(1)
           .border_color(t.border)
-          .items_center()
-          .justify_between()
           .text_size(11)
           .text_color(t.dim)
-          .child(`Preset file: ${presetFile}`)
+          .child(`Preset: github.com/synthet/herdr-app, ${presetFile}`)
           .child("Import in TourBox Console & bind Auto-Switch"),
       );
   }

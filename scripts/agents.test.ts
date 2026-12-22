@@ -349,16 +349,17 @@ test("a title's leading emoji stays, a status glyph before it goes", () => {
 test("agents mod passes folded groups as hidden to setAgentOrder", () => {
   const program = { name: "Claude", key: "claude", agent: true };
   const list = [
-    { address: "t1", pane: "p1", tab: "tb1", space: "s1", space_name: "Alpha", program, title: "A", status: "blocked", seq: 3 },
-    { address: "t2", pane: "p2", tab: "tb2", space: "s1", space_name: "Alpha", program, title: "B", status: "working", seq: 2 },
-    { address: "t3", pane: "p3", tab: "tb3", space: "s2", space_name: "Beta", program, title: "C", status: "idle", seq: 1 },
+    { address: "t1", pane: "p1", tab: "tb1", space: "s1", space_name: "Alpha", program, title: "A", status: "blocked", seq: 3, pinned: false },
+    { address: "t2", pane: "p2", tab: "tb2", space: "s1", space_name: "Alpha", program, title: "B", status: "working", seq: 2, pinned: false },
+    { address: "t3", pane: "p3", tab: "tb3", space: "s2", space_name: "Beta", program, title: "C", status: "idle", seq: 1, pinned: false },
   ];
+  const parents: Record<string, string> = {};
   const calls: { order: string[]; opts: { hidden?: string[] } | undefined }[] = [];
   let sort = "priority";
   let width = 268;
   const { agents } = harness([], {
     agents: () => list,
-    terminals: () => list.map(a => ({ ...a, state: "live", labels: {} })),
+    terminals: () => list.map(a => ({ ...a, parent: parents[a.address], state: "live", labels: {} })),
     panes: () => list.map(a => ({ tab: a.tab, terminal: a.address, program, title: a.title })),
     focused: () => null,
     spaces: () => [{ tabs: list.map(a => ({ id: a.tab, name: a.title, named: true })) }],
@@ -386,6 +387,16 @@ test("agents mod passes folded groups as hidden to setAgentOrder", () => {
   agents.folded.add("sp-s1");
   agents.render({});
   expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t2"] } });
+
+  // t1's kept sub-agent t4 folds away with it, unless a pin gives it a row of its own.
+  const kept = { ...list[1], address: "t4", pane: "p4", pinned: false };
+  list.push(kept);
+  parents.t4 = "t1";
+  agents.render({});
+  expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t4", "t2"] } });
+  kept.pinned = true;
+  agents.render({});
+  expect(calls.at(-1)).toEqual({ order: ["t4", "t3"], opts: { hidden: ["t1", "t2"] } });
 });
 
 test("sheet-side AgentList skips collapsed Idle and folded groups in setAgentOrder", async () => {
@@ -399,6 +410,7 @@ test("sheet-side AgentList skips collapsed Idle and folded groups in setAgentOrd
     { address: "t2", pane: "p2", tab: "tb2", space: "s1", space_name: "Alpha", program, title: "B", status: "working", seq: 2, pinned: false },
     { address: "t3", pane: "p3", tab: "tb3", space: "s2", space_name: "Beta", program, title: "C", status: "idle", seq: 1, pinned: false },
   ];
+  const parents: Record<string, string> = {};
   const calls: { order: string[]; opts: { hidden?: string[] } | undefined }[] = [];
   let sort = "priority";
   const data = new Map<string, string>();
@@ -406,7 +418,7 @@ test("sheet-side AgentList skips collapsed Idle and folded groups in setAgentOrd
   const globals = {
     div: element, image: element, svg: element, h_flex: element,
     agents: () => list,
-    terminals: () => list.map(a => ({ ...a, state: "live", labels: {} })),
+    terminals: () => list.map(a => ({ ...a, parent: parents[a.address], state: "live", labels: {} })),
     panes: () => list.map(a => ({ tab: a.tab, terminal: a.address, program, title: a.title })),
     focused: () => null,
     spaces: () => [{ tabs: list.map(a => ({ id: a.tab, name: a.title, named: true })) }],
@@ -435,6 +447,17 @@ test("sheet-side AgentList skips collapsed Idle and folded groups in setAgentOrd
   sheet.folded.add("space-s1");
   sheet.rows({}, false);
   expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t2"] } });
+
+  // t1's kept helper t4 folds away with it, unless a pin gives it a row of its own.
+  const kept = { ...list[1], address: "t4", pane: "p4" };
+  list.push(kept);
+  parents.t4 = "t1";
+  sheet.rows({}, false);
+  expect(calls.at(-1)).toEqual({ order: ["t3"], opts: { hidden: ["t1", "t4", "t2"] } });
+  kept.pinned = true;
+  sheet.rows({}, false);
+  expect(calls.at(-1)).toEqual({ order: ["t4", "t3"], opts: { hidden: ["t1", "t2"] } });
+  list.pop();
 
   // Rail mode exposes all agents without group folds.
   sheet.rows({}, true);

@@ -310,10 +310,14 @@ export class AgentList {
     }
     const visibleOrder = [];
     const hiddenOrder = [];
+    const own = new Set(ordered.map(({ agent }) => agent.address));
     for (const { id, members, state } of groups) {
       const open = state === "idle" ? this.idleOpen : !this.folded.has(id);
-      const target = open ? visibleOrder : hiddenOrder;
-      for (const { agent } of members) target.push(agent.address);
+      for (const { agent } of members) {
+        (open ? visibleOrder : hiddenOrder).push(agent.address);
+        // Its kept helpers without a row of their own fold away with it.
+        if (!open) hiddenOrder.push(...helpers.get(agent.address).map(k => k.terminal.address).filter(k => listed.has(k) && !own.has(k)));
+      }
     }
     setAgentOrder(visibleOrder, { hidden: hiddenOrder });
     return groups.flatMap(({ id, label, members, state }) => {

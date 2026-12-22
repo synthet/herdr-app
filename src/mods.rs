@@ -590,7 +590,7 @@ pub fn final_cleanup(core: std::sync::Arc<crate::hc::Core>, deadline: std::time:
 
 /// Navigation order set by the mod that lists agents.
 /// `order` is the preferred display order; `hidden` lists agents in collapsed groups
-/// that `agent.next`, `agent.prev` and `agent.select` skip, and `agent.urgent` tries last.
+/// that `agent.next`, `agent.prev` and `agent.select` skip.
 #[derive(Default)]
 struct AgentOrder {
     order: Vec<String>,
@@ -617,13 +617,12 @@ pub fn agent_order(available: Vec<String>) -> Vec<String> {
     })
 }
 
-/// Full navigation order including hidden (collapsed-group) agents, used as a
-/// fallback for agent blocks when every sidebar group is collapsed, and for `agent.urgent`.
+/// `agent_order`, then the hidden (collapsed-group) agents: the fallback when every
+/// sidebar group is collapsed, and the order for `agent.urgent`.
 pub fn all_agent_order(available: Vec<String>) -> Vec<String> {
+    let mut order = agent_order(available.clone());
     AGENT_ORDER.with(|s| {
-        let state = s.borrow();
-        let mut order = Vec::new();
-        for addr in state.order.iter().chain(available.iter()) {
+        for addr in s.borrow().hidden.iter() {
             if available.contains(addr) && !order.contains(addr) {
                 order.push(addr.clone());
             }
@@ -2435,7 +2434,7 @@ mod tests {
             hidden: vec!["t3".into(), "gone".into()],
         });
         assert_eq!(agent_order(available()), vec!["t2", "t1", "t4"]);
-        assert_eq!(all_agent_order(available()), vec!["t2", "t1", "t3", "t4"]);
+        assert_eq!(all_agent_order(available()), vec!["t2", "t1", "t4", "t3"]);
 
         // When every group is collapsed, agent_order is empty while all_agent_order still falls back.
         AGENT_ORDER.with(|s| *s.borrow_mut() = AgentOrder {

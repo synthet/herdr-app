@@ -392,9 +392,14 @@ export default class Agents extends View {
     } else {
       const visible = [];
       const hidden = [];
+      const rows = new Set(list.map((a) => a.address));
       for (const g of groups) {
-        const target = this.folded.has(g.id) ? hidden : visible;
-        for (const a of g.members) target.push(a.address);
+        const folded = this.folded.has(g.id);
+        for (const a of g.members) {
+          (folded ? hidden : visible).push(a.address);
+          // Its kept sub-agents without a row of their own fold away with it.
+          if (folded) hidden.push(...this.tree(all, a.address).map((s) => s.t.address).filter((k) => this.listed.has(k) && !rows.has(k)));
+        }
       }
       setAgentOrder(visible, { hidden });
     }

@@ -54,9 +54,9 @@ synth-mux do agent.select --index 3
 ```
 
 `agent.select` uses the same navigation order as `agent.next` (1 = first),
-skipping agents in collapsed sidebar groups. `agent.urgent` jumps to the next
-`blocked` agent (falling back to `done`) in that same navigation order, and
-reaches collapsed groups when no visible agent needs you.
+skipping agents in collapsed sidebar groups unless every group is collapsed.
+`agent.urgent` jumps to the next `blocked` agent, or the next `done` one when none
+is blocked, in that same order with collapsed groups last.
 In `keys.json`, `agent.select:3` selects the third agent in that order.
 
 For a remote space:
