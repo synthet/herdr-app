@@ -175,10 +175,14 @@ the highlighted line shows where it will land.
   peek at it. Bare addresses refer to the machine of the terminal showing them;
   use `machine/address` for another machine. Names and non-live addresses aren't links.
 - **Agent navigation order** belongs to the mods. A mod displaying agents calls
-  `setAgentOrder(list.map(a => a.address))` on render so `agent.next`,
-  `agent.prev` and `agent.select {index}` (1 = first) use that order. Synth Mux
-  keeps the last published order until the next call or app restart,
-  skips agents that are gone, and appends unlisted agents in model order.
+  `setAgentOrder(list.map(a => a.address), { hidden })` on render so `agent.next`,
+  `agent.prev`, `agent.select {index}` (1 = first) and `agent.urgent` use that order.
+  Synth Mux keeps the last published order until the next call or app restart,
+  skips agents that are gone or listed in `hidden` (such as collapsed groups, with
+  their kept sub-agents), and appends newly arrived unlisted agents in model order.
+  If that leaves nobody, navigation uses them all. `agent.urgent` goes to blocked
+  agents, then to done ones, with `hidden` last in each. It can't reach a sub-agent
+  without a pane, even when the sidebar lists its parent under Needs you.
 
 ## Layouts: `layouts/<name>.json`
 
@@ -894,7 +898,7 @@ The main ones:
   Shift+click with a selection moves its end to the clicked cell, keeping its start.
   Terminals display Kitty graphics, including Unicode placeholder images used by
   programs such as yazi; partial images and scrolling follow the placeholder cells.
-- Agents: `agent.next`, `agent.prev`, `agent.select {index}`, `agent.focus {terminal}`.
+- Agents: `agent.next`, `agent.prev`, `agent.select {index}`, `agent.urgent` (next blocked, else done, in navigation order; collapsed groups last in each), `agent.focus {terminal}`.
 - Layout: `layout.switch {name?}`, `layout.toggle {id}`, `layout.show {id}`, `layout.hide {id}`,
   `layout.resize {id, px | weight}`, `layout.select {stack, child}`, `layout.set {layout}`
   (personal tree edits; on shipped layouts only click/look fields change),
@@ -1201,7 +1205,10 @@ has 124 programs (agents, editors, runtimes, tools, databases, infra);
   `<worktrees.directory>/<repo>/<branch>` on the space's machine (default
   `~/.herdr/worktrees`; see settings.json above); the
   default sidebar nests worktree spaces under their repo's and shows each
-  space's repo, branch, ahead/behind and uncommitted changes). Shipped mods
+  space's repo, branch, ahead/behind and uncommitted changes). `tourbox` shows the
+  TourBox control map, checks its shortcuts against `keys.json` and counts agents by
+  status; open it from the command palette or with `mod.open {name: "tourbox"}`.
+  Its presets are in the source repository, under `extras/tourbox/`. Shipped mods
   are Synth Mux's; duplicate with `mod.clone` before editing.
 
 ### Terminal link handlers

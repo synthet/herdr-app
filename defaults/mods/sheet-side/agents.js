@@ -1,3 +1,4 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
@@ -287,13 +288,15 @@ export class AgentList {
     const rest = top.filter(item => !item.agent.pinned);
 
     const ordered = [...pinned, ...rest];
-    setAgentOrder(ordered.map(({ agent }) => agent.address));
     // A fixed cell centered in the rail: the rail is wider where window buttons sit above it.
-    if (rail) return ordered.map(({ agent: a }, i) => h_flex().flex_none().justify_center().child(h_flex().id(`agent-${a.address}`).w(36).h(26).px(1).gap(3)
-      .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
-      .tooltip(`${a.space_name} · ${a.tab_name}`).on_click(() => run("pane.focus", { pane: a.pane }))
-      .child(h_flex().flex_1().min_w(0).justify_end().child(appIcon(a.program, 15, t) ?? div().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1))))
-      .child(mark(t, a.status, true))));
+    if (rail) {
+      setAgentOrder(ordered.map(({ agent }) => agent.address), { hidden: [] });
+      return ordered.map(({ agent: a }, i) => h_flex().flex_none().justify_center().child(h_flex().id(`agent-${a.address}`).w(36).h(26).px(1).gap(3)
+        .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
+        .tooltip(`${a.space_name} · ${a.tab_name}`).on_click(() => run("pane.focus", { pane: a.pane }))
+        .child(h_flex().flex_1().min_w(0).justify_end().child(appIcon(a.program, 15, t) ?? div().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1))))
+        .child(mark(t, a.status, true))));
+    }
 
     const titles = labelsFor(ordered.map(({ agent }) => agent));
     const shown = focused()?.agent;
@@ -305,6 +308,18 @@ export class AgentList {
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(item);
       else groups.push({ id, label: byPriority ? sections[section] : agent.space_name, members: [item], state: byPriority ? section : null });
     }
+    const visibleOrder = [];
+    const hiddenOrder = [];
+    const own = new Set(ordered.map(({ agent }) => agent.address));
+    for (const { id, members, state } of groups) {
+      const open = state === "idle" ? this.idleOpen : !this.folded.has(id);
+      for (const { agent } of members) {
+        (open ? visibleOrder : hiddenOrder).push(agent.address);
+        // Its kept helpers without a row of their own fold away with it.
+        if (!open) hiddenOrder.push(...helpers.get(agent.address).map(k => k.terminal.address).filter(k => listed.has(k) && !own.has(k)));
+      }
+    }
+    setAgentOrder(visibleOrder, { hidden: hiddenOrder });
     return groups.flatMap(({ id, label, members, state }) => {
       const idle = state === "idle";
       const open = idle ? this.idleOpen : !this.folded.has(id);

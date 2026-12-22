@@ -84,6 +84,11 @@ also use the app without `SYNTH_MUX_HOME` pointing at a scratch home: it
 opens a second window on your real setup. Subcommands and `--help` only
 talk.
 
+`synth-mux check` writes `gpui-kit.d.ts` and `jsconfig.json` into the mod folder
+it loads, and the build packs every file under `defaults/mods` into the app. To
+check a shipped mod, check a copy of it, or delete those two files before
+building; `git status` shows any that are left.
+
 On Linux, test UI changes in the sandbox: `scripts/sandbox up`, then `do
 <command> [json]`, `status`, `shot` (screenshot), `move|click|drag`
 (pointer input, window px), `type`, `key <keysym> [Control_L ...]`, `hc

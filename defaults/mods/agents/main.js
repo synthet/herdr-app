@@ -1,3 +1,4 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
 
 import { View, div, image, svg } from "gpui-kit";
@@ -246,7 +247,6 @@ export default class Agents extends View {
     const pinned = list.filter((a) => a.pinned);
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
-    setAgentOrder(list.map((a) => a.address));
 
     const withKids = (a, i) => {
       const subs = collapsed ? [] : this.tree(all, a.address);
@@ -386,6 +386,22 @@ export default class Agents extends View {
       const id = byPriority ? `sec-${r}` : `sp-${a.space}`;
       if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
       else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", status: byPriority ? SECTION_STATUS[r] : null, members: [a] });
+    }
+    if (collapsed) {
+      setAgentOrder(list.map((a) => a.address), { hidden: [] });
+    } else {
+      const visible = [];
+      const hidden = [];
+      const rows = new Set(list.map((a) => a.address));
+      for (const g of groups) {
+        const folded = this.folded.has(g.id);
+        for (const a of g.members) {
+          (folded ? hidden : visible).push(a.address);
+          // Its kept sub-agents without a row of their own fold away with it.
+          if (folded) hidden.push(...this.tree(all, a.address).map((s) => s.t.address).filter((k) => this.listed.has(k) && !rows.has(k)));
+        }
+      }
+      setAgentOrder(visible, { hidden });
     }
 
     // A group's header; it folds the group. Folded, it says how many and the most urgent state.

@@ -412,6 +412,12 @@ Show an agent by position (1 = first), in the same navigation order as `agent.ne
 |---|---|
 | `index` | yes |
 
+## `agent.urgent`
+
+Show the next blocked agent, else the next done one, in the navigation order with collapsed groups last.
+
+No arguments.
+
 ## `layout.switch`
 
 Show a layout (layouts/<name>.json), or the next one.
