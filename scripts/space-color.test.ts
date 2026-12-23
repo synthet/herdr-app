@@ -18,6 +18,16 @@ test("the copies in the three mods are the same, and each mod uses its own", asy
     expect(await read(mod, file)).toContain("if (colorByName(");
 });
 
+test("the picker keeps the picked color of a space whose machine isn't loaded yet", async () => {
+  const { colorByName, nameColor, store } = load();
+  store["space.colors"] = { "vps/b": "ansi1" };
+  const spaceColors = new Function("shared", "setShared", "spaces", "colorByName",
+    /function spaceColors\(\) \{[\s\S]*?\n\}/.exec((await read("picker", "main.js")).replaceAll("\r", ""))![0] + "\nreturn spaceColors;")(
+    (key: string) => store[key], (key: string, value: unknown) => { store[key] = value; }, () => [{ id: "a", name: "photo-lab" }], colorByName);
+  expect(spaceColors()).toEqual({ "vps/b": "ansi1", a: nameColor("photo-lab") });
+  expect(store["space.colors"]).toEqual({ "vps/b": "ansi1", a: nameColor("photo-lab") });
+});
+
 test("sha256 gives the standard digest", () => {
   const { sha256 } = load();
   for (const text of ["", "abc", "é фото 🖥", ...[55, 56, 63, 64, 65, 300].map((n) => "x".repeat(n))])

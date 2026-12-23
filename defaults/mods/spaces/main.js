@@ -541,11 +541,8 @@ export default class Spaces extends View {
     const t = theme();
     const collapsed = narrow();
     const sp = spaces();
-    const ids = new Set(sp.map(p => p.id));
-    const kept = Object.fromEntries(Object.entries(shared("space.colors") ?? {}).filter(([id]) => ids.has(id)));
-    let changed = Object.keys(kept).length !== Object.keys(shared("space.colors") ?? {}).length;
-    if (colorByName(sp, kept)) changed = true;
-    if (changed) setShared("space.colors", kept);
+    const kept = { ...(shared("space.colors") ?? {}) }; // also those of a machine that isn't loaded yet
+    if (colorByName(sp, kept)) setShared("space.colors", kept);
     const list = this.grouped(t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     const active = sp.find(p => p.active)?.id;

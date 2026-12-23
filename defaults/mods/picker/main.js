@@ -17,11 +17,8 @@ const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b
 // the color of its name (space-color.js), as in every mod.
 const DEFAULT_COLOR = "ansi6";
 function spaceColors() {
-  const ids = new Set(spaces().map((p) => p.id));
-  const kept = Object.fromEntries(Object.entries(shared("space.colors") ?? {}).filter(([id]) => ids.has(id)));
-  let changed = Object.keys(kept).length !== Object.keys(shared("space.colors") ?? {}).length;
-  if (colorByName(spaces(), kept)) changed = true;
-  if (changed) setShared("space.colors", kept);
+  const kept = { ...(shared("space.colors") ?? {}) }; // also those of a machine that isn't loaded yet
+  if (colorByName(spaces(), kept)) setShared("space.colors", kept);
   return kept;
 }
 function spaceColor(t, p) {
