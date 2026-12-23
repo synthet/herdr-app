@@ -25,6 +25,9 @@ generated, or are read whole by a program, so they are listed here instead:
   app has no server of its own yet; `SYNTH_MUX_RELEASES_URL` and
   `SYNTH_MUX_TELEMETRY_URL` name one.
 - The Herdr 98 layout, its mod, theme, fonts and art are removed.
+- A new space gets its color from its name, so the same repository has the same
+  color on every computer. A renamed space follows its new name. A color picked
+  in the space's menu stays.
 - New layouts: Zed style (`zed-like`) and Warp style (`warp-like`). They are
   written for this fork and contain no code, logos or files from Zed or Warp.
   Synth Mux is not affiliated with either.

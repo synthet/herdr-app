@@ -1,3 +1,4 @@
+// Derived from Herdr. Modified by the Synth Mux project in 2026.
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
 // grouped by machine when more than one is known. After a space's name, the repo
 // its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
@@ -6,6 +7,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { colorByName } from "./space-color.js";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -618,16 +620,7 @@ export class SpaceList {
         changed = true;
       }
     }
-    const counts = new Map(PALETTE.map(([token]) => [token, 0]));
-    for (const color of Object.values(colors)) if (counts.has(color)) counts.set(color, counts.get(color) + 1);
-    for (const p of sp) {
-      if (colors[p.id] || p.name === "~") continue;
-      let color = DEFAULT_COLOR;
-      for (const [token, count] of counts) if (count < counts.get(color)) color = token;
-      colors[p.id] = color;
-      counts.set(color, counts.get(color) + 1);
-      changed = true;
-    }
+    if (colorByName(sp, colors)) changed = true;
     if (changed) setShared("space.colors", colors);
     return this.grouped(t, collapsed, sp, ms, colors);
   }

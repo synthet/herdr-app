@@ -245,6 +245,16 @@ files = ["AGENTS.md"]
 require = [{ file = "AGENTS.md", text = "`synthet` maintains" }]
 forbid = [{ paths = ["AGENTS.md"], pattern = 'Can approves|Only Can releases|needs Can|discuss with Can|and Can$' }]
 
+[[delta]]
+id = "space-colors-by-name"
+why = "A space's color is computed from its name, so a repository looks the same on every computer. Herdr takes the theme color that the fewest spaces use."
+files = ["defaults/mods/*/space-color.js", "defaults/mods/sheet-side/spaces.js", "defaults/mods/spaces/main.js", "defaults/mods/picker/main.js"]
+require = [
+  { file = "defaults/mods/sheet-side/spaces.js", text = "if (colorByName(sp, colors))" },
+  { file = "defaults/mods/spaces/main.js", text = "if (colorByName(sp, kept))" },
+  { file = "defaults/mods/picker/main.js", text = "if (colorByName(spaces(), kept))" },
+]
+
 # Every place that names a herdr.dev address. Upstream code that adds another one
 # may contact Herdr's servers, so it needs a look before it is listed here.
 [[delta]]
