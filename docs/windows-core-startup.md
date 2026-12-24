@@ -36,7 +36,8 @@ The script checks these task identities and their expected launch actions.
 | `\Herdr\herdr-core-signin` | Headless console running PowerShell 7 and `herdr-signin.ps1` |
 
 An empty report means no matching tasks were visible. Check custom task names,
-startup shortcuts and services separately.
+startup shortcuts and services separately. Without elevation, Windows can hide
+another account's tasks and leave `Role` blank for its processes.
 
 ## Register a new desktop launch
 
@@ -44,7 +45,8 @@ The desktop installer leaves startup to the owner. Only use this example
 when a new logon task is wanted and there is no existing launcher. Run it
 as the intended desktop user. For a temporary first start, a boot launcher
 or a repair task, preserve its own trigger, action and principal and pass
-the same priority when constructing its settings.
+the same priority when constructing its settings. The other settings let the
+task start on battery power and remove the default 72-hour limit.
 
 ```powershell
 $core = Join-Path $env:LOCALAPPDATA 'Programs\herdr-core\herdr-core.exe'
@@ -53,7 +55,8 @@ $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action = New-ScheduledTaskAction -Execute $core -Argument 'server start'
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
-$settings = New-ScheduledTaskSettingsSet -Priority 4
+$settings = New-ScheduledTaskSettingsSet -Priority 4 -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
 Register-ScheduledTask -TaskName 'herdr-core-logon' -Action $action -Principal $principal `
     -Trigger $trigger -Settings $settings -ErrorAction Stop
 ./scripts/windows-core-priority.ps1
@@ -73,10 +76,13 @@ Use an elevated shell only if the task permissions require it.
 The repair changes only priority 7 on recognized tasks. It keeps existing
 settings, skips other priorities and unexpected actions, and verifies the
 saved priority after each write. Save the before/after rows. If a write fails,
-rerun the audit to see which tasks changed. To undo a repair, open the
-specific task in PowerShell with `Get-ScheduledTask`, set its existing
-`Settings.Priority` back to the recorded value and pass those settings to
-`Set-ScheduledTask` with that exact task path and name.
+that task's row says `Failed`, the remaining tasks are still tried and the
+script exits with code 1. Rerun the audit to see the saved priorities.
+
+To undo a repair, open the specific task in PowerShell with
+`Get-ScheduledTask`, set its existing `Settings.Priority` back to the recorded
+value and pass those settings to `Set-ScheduledTask` with that exact task path
+and name.
 
 No running process is changed. Check the server and a fresh shell again
 after the next planned start. If the priority reverts, correct the script

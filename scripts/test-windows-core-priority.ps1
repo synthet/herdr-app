@@ -7,7 +7,7 @@ function Fixture($Path, $Name, $Exe, $Arguments, $Priority = 7) {
         TaskPath = $Path
         TaskName = $Name
         Actions = @([pscustomobject]@{ Execute = $Exe; Arguments = $Arguments })
-        Settings = [pscustomobject]@{ Priority = $Priority; Enabled = $false }
+        Settings = [pscustomobject]@{ Priority = $Priority; Enabled = $false; ExecutionTimeLimit = 'PT0S' }
     }
 }
 $tasks = @(
@@ -20,11 +20,18 @@ $tasks = @(
     Fixture '\' 'another-task' 'herdr-core.exe' 'server start'
 )
 $writes = [Collections.Generic.List[string]]::new()
-function Get-ScheduledTask($TaskPath, $TaskName) {
+function Get-ScheduledTask {
+    [CmdletBinding()]
+    param($TaskPath, $TaskName)
     $tasks | Where-Object { !$TaskName -or ($_.TaskPath -eq $TaskPath -and $_.TaskName -eq $TaskName) } | ConvertTo-Json -Depth 5 | ConvertFrom-Json | ForEach-Object { $_ }
 }
-function Set-ScheduledTask($TaskName, $TaskPath, $Settings) {
-    if ($Settings.Enabled) { throw 'Changed an unrelated setting' }
+function Set-ScheduledTask {
+    [CmdletBinding()]
+    param($TaskName, $TaskPath, $Settings)
+    if ("$TaskPath$TaskName" -eq $deny) { Write-Error 'Access is denied.'; return }
+    if ($Settings.Enabled -ne $false -or $Settings.ExecutionTimeLimit -ne 'PT0S') {
+        throw 'Changed an unrelated setting'
+    }
     $writes.Add("$TaskPath$TaskName")
     foreach ($t in $tasks) {
         if ($t.TaskName -eq $TaskName -and $t.TaskPath -eq $TaskPath -and !$ignoreWrite) {
@@ -69,12 +76,37 @@ if ($writes.Count -ne 7 -or ($tasks[2,4].Settings.Priority -ne 4).Count) {
     throw 'Expected both scheduled PowerShell launch forms to match'
 }
 
+# A quoted program path is valid. These launchers only look like the known ones.
+$tasks[1].Actions[0].Execute = '"C:\Program Files\herdr-core\herdr-core.exe"'
+$tasks[0].Settings.Priority = 7
+$tasks[0].Actions += $tasks[0].Actions[0]
 $tasks[3].Settings.Priority = 7
+$tasks[3].Actions[0].Arguments = '--other'
+$tasks[4].Settings.Priority = 7
+$tasks[4].Actions[0].Execute = 'other.exe'
+$report = @(& $tool -Apply)
+if ($writes.Count -ne 8 -or $tasks[1].Settings.Priority -ne 4) { throw 'Expected only the quoted path to match' }
+if (@($report | Where-Object Status -eq 'Unexpected action').Count -ne 3) { throw 'A look-alike action qualified' }
+
+# A denied write is reported. The tasks before and after it are still repaired.
+$tasks[0].Actions = @($tasks[0].Actions[0])
+$tasks[3].Actions[0].Arguments = ''
+$tasks[0, 1, 2, 3].Settings | ForEach-Object { $_.Priority = 7 }
+$deny = '\herdr-core-logon'
+$report = @(& $tool -Apply 2>$null)
+if ($LASTEXITCODE -ne 1) { throw 'A denied write must fail the run' }
+if (($report.Status -join ',') -ne 'Repaired,Failed,Repaired,Repaired,Unexpected action') {
+    throw "Unexpected rows after a denied write: $($report.Status -join ',')"
+}
+if ($tasks[1].Settings.Priority -ne 7) { throw 'The denied task changed' }
+
+# So is a write that reports success but does not stick.
+$deny = $null
 $ignoreWrite = $true
-try {
-    $null = & $tool -Apply
+$report = @(& $tool -Apply 2>$null)
+if ($LASTEXITCODE -ne 1 -or $report[1].Status -ne 'Failed' -or $report[1].After -ne 7) {
     throw 'A failed readback should fail the repair'
-} catch {
-    if ($_.Exception.Message -notmatch 'verification failed') { throw }
 }
 'Windows core priority tests passed'
+# The failures above set the exit code that CI reads.
+exit 0

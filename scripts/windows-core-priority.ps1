@@ -7,7 +7,8 @@ $ErrorActionPreference = 'Stop'
 function Test-CoreAction($Task) {
     if ($Task.Actions.Count -ne 1) { return $false }
     $action = $Task.Actions[0]
-    $exe = [IO.Path]::GetFileName($action.Execute)
+    # The path may be quoted. GetFileName throws on quotes in Windows PowerShell 5.1.
+    $exe = ([string]$action.Execute).Trim('"') -replace '^.*[\\/]'
     $arguments = [string]$action.Arguments
     # Only allow known switches before -File. A script path in a command string is unrelated.
     $file = '(?:-NoProfile\s+|-NonInteractive\s+|-WindowStyle\s+Hidden\s+)*-File\s+'
@@ -32,7 +33,9 @@ $known = @(
     '\Herdr core', '\herdr-core-logon', '\herdr-core-logon-repair',
     '\Herdr\herdr-core-boot', '\Herdr\herdr-core-signin'
 )
-foreach ($task in Get-ScheduledTask) {
+$failed = $false
+# Scheduler cmdlets ignore this script's error preference, so ask each one to stop.
+foreach ($task in Get-ScheduledTask -ErrorAction Stop) {
     $key = $task.TaskPath + $task.TaskName
     if ($key -notin $known) { continue }
     $before = $task.Settings.Priority
@@ -48,11 +51,21 @@ foreach ($task in Get-ScheduledTask) {
             $target = @{ TaskPath = $task.TaskPath; TaskName = $task.TaskName }
             $settings = $task.Settings
             $settings.Priority = 4
-            Set-ScheduledTask @target -Settings $settings | Out-Null
-            $after = (Get-ScheduledTask @target).Settings.Priority
-            if ($after -ne 4) { throw "Priority verification failed for $key" }
-            $status = 'Repaired'
+            # Unknown until it is read back.
+            $after = $null
+            try {
+                Set-ScheduledTask @target -Settings $settings -ErrorAction Stop | Out-Null
+                $after = (Get-ScheduledTask @target -ErrorAction Stop).Settings.Priority
+                if ($after -ne 4) { throw 'Priority verification failed' }
+                $status = 'Repaired'
+            } catch {
+                # Keep going, so every task still gets a row.
+                $status = 'Failed'
+                $failed = $true
+                Write-Error "${key}: $($_.Exception.Message)" -ErrorAction Continue
+            }
         }
     }
     [pscustomobject]@{ Task = $key; Before = $before; After = $after; Status = $status }
 }
+if ($failed) { exit 1 }
