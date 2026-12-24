@@ -93,6 +93,8 @@ comments = false
 # Lines that say "Herdr" and mean Herdr. A new one needs a decision: rename it,
 # or add it here.
 [names.allow]
+"scripts/*windows-core-priority.ps1" = ['Herdr']
+"docs/windows-core-startup.md" = ['Herdr']
 "README.md" = ['Herdr']
 "CONTRIBUTING.md" = ['Herdr']
 "SECURITY.md" = ['Herdr']
@@ -283,4 +285,16 @@ files = ["src/mods.rs", "src/commands.rs", "src/window.rs", "defaults/herdr.d.ts
 require = [
   { file = "src/commands.rs", text = '"agent.urgent"' },
   { file = "defaults/herdr.d.ts", text = "options?: { hidden?: string[] }" },
+]
+
+[[delta]]
+id = "windows-core-priority"
+why = "Windows background task priority can propagate to terminal sessions. Preserve the opt-in repair and explicit Normal setting in the startup recipe."
+files = ["scripts/windows-core-priority.ps1", "scripts/test-windows-core-priority.ps1", "docs/windows-core-startup.md", "src/SKILL.md", "defaults/AGENTS.md", ".github/workflows/ci.yml"]
+require = [
+  { file = "scripts/windows-core-priority.ps1", text = "$settings.Priority = 4" },
+  { file = "docs/windows-core-startup.md", text = "New-ScheduledTaskSettingsSet -Priority 4" },
+  { file = "src/SKILL.md", text = "windows-core-priority.ps1" },
+  { file = "defaults/AGENTS.md", text = "windows-core-startup.md" },
+  { file = ".github/workflows/ci.yml", text = "./scripts/test-windows-core-priority.ps1" },
 ]

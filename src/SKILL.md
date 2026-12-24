@@ -20,6 +20,13 @@ prints the built-in command list even without an open window. Do not launch bare
 signal or restart the person's app or core. A window closing does not kill
 its terminals.
 
+For slow Windows terminals, compare the core's `serve` and `hold` priorities
+with the affected shell. Run `./scripts/windows-core-priority.ps1` in the
+Synth Mux checkout to inspect startup tasks. Task priority 4 starts a
+Normal process (base 8). The default 7 starts one Below normal (base 6).
+See `docs/windows-core-startup.md` before changing a task. A task edit
+affects the next launch only.
+
 `app.check_updates` checks for newer releases on demand, even when automatic
 checks are off. When Settings → Updates finds a version available, use
 `app.download_update` to stage it and `app.update` to restart into it.
