@@ -29,6 +29,11 @@ from the same parts you have.
 
 `synth-mux` controls this app; `hc` controls herdr-core.
 
+On Windows, check the priority of the running `serve` and `hold` processes
+when terminals are slow. The source checkout has a read-only audit in
+`scripts/windows-core-priority.ps1` and a cookbook in `docs/windows-core-startup.md`.
+Use task priority 4 (Normal) for interactive launches. Preserve live sessions.
+
 ## What you can and can't do
 
 You can: rearrange and restyle the whole window (layouts), rebind any key,

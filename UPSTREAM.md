@@ -31,6 +31,8 @@ generated, or are read whole by a program, so they are listed here instead:
 - New layouts: Zed style (`zed-like`) and Warp style (`warp-like`). They are
   written for this fork and contain no code, logos or files from Zed or Warp.
   Synth Mux is not affiliated with either.
+- The [Windows startup cookbook](docs/windows-core-startup.md) and optional
+  priority repair help keep terminals at Normal priority on scheduled starts.
 
 ## What stays Herdr's, on purpose
 

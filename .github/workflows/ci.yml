@@ -160,6 +160,7 @@ jobs:
         run: |
           ./scripts/test-install-windows.ps1
           ./scripts/test-uninstall-windows.ps1
+          ./scripts/test-windows-core-priority.ps1
       # Windows runners lack an interactive desktop. Linux uses headless Vulkan
       # in the suite above; macOS exercises the native window renderer here.
       - name: Screenshot pixels
