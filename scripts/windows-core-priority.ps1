@@ -9,15 +9,20 @@ function Test-CoreAction($Task) {
     $action = $Task.Actions[0]
     $exe = [IO.Path]::GetFileName($action.Execute)
     $arguments = [string]$action.Arguments
+    # Only allow known switches before -File. A script path in a command string is unrelated.
+    $file = '(?:-NoProfile\s+|-NonInteractive\s+|-WindowStyle\s+Hidden\s+)*-File\s+'
+    $folder = '[a-z]:\\(?:[^"\\]+\\)*'
+    $plainFolder = '[a-z]:\\(?:[^\s"\\]+\\)*'
     switch ($Task.TaskName) {
         'herdr-core-boot' { return $exe -eq 'herdr-boot.exe' -and !$arguments.Trim() }
         'herdr-core-signin' {
-            return $exe -eq 'conhost.exe' -and
-                $arguments -match '^--headless\s+"?([^"]*\\)?pwsh\.exe"?\s+.*-File\s+"?[^"]*\\herdr-signin\.ps1"?\s*$'
+            $shell = '--headless\s+(?:"(?:{0})?pwsh\.exe"|(?:{1})?pwsh\.exe)\s+' -f $folder, $plainFolder
+            $path = '(?:"{0}herdr-signin\.ps1"|{1}herdr-signin\.ps1)' -f $folder, $plainFolder
+            return $exe -eq 'conhost.exe' -and $arguments -match "^$shell$file$path\s*$"
         }
         'herdr-core-logon-repair' {
-            return $exe -eq 'powershell.exe' -and
-                $arguments -match '(^|\s)-File\s+"?[^"]*\\herdr-core-repair\\repair\.ps1"?(\s+-DelaySeconds\s+\d+)?\s*$'
+            $path = '(?:"{0}herdr-core-repair\\repair\.ps1"|{1}herdr-core-repair\\repair\.ps1)' -f $folder, $plainFolder
+            return $exe -eq 'powershell.exe' -and $arguments -match "^$file$path(\s+-DelaySeconds\s+\d+)?\s*$"
         }
         default { return $exe -eq 'herdr-core.exe' -and $arguments.Trim() -eq 'server start' }
     }

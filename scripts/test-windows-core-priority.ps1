@@ -53,6 +53,22 @@ $tasks[2].Actions[0].Arguments = '-File "C:\Other\repair.ps1"'
 $null = & $tool -Apply
 if ($writes.Count -ne 5) { throw 'Changed a custom priority or unexpected action' }
 
+# Text after -Command is part of the command, not the launcher arguments.
+$tasks[4].Settings.Priority = 7
+$tasks[2].Actions[0].Arguments = '-NoProfile -Command Write-Output -File "C:\herdr-core-repair\repair.ps1"'
+$tasks[4].Actions[0].Arguments = '--headless pwsh.exe -Command Write-Output -File "C:\Tools\herdr-signin.ps1"'
+$report = @(& $tool -Apply)
+if ($writes.Count -ne 5 -or @($report | Where-Object Status -eq 'Unexpected action').Count -ne 3) {
+    throw 'A command mentioning the expected script must not qualify for repair'
+}
+
+$tasks[2].Actions[0].Arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -File "C:\User Data\herdr-core-repair\repair.ps1" -DelaySeconds 10'
+$tasks[4].Actions[0].Arguments = '--headless "C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -NonInteractive -File "C:\User Data\herdr-signin.ps1"'
+$null = & $tool -Apply
+if ($writes.Count -ne 7 -or ($tasks[2,4].Settings.Priority -ne 4).Count) {
+    throw 'Expected both scheduled PowerShell launch forms to match'
+}
+
 $tasks[3].Settings.Priority = 7
 $ignoreWrite = $true
 try {
