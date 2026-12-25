@@ -1,7 +1,7 @@
 <!-- Derived from Herdr. Modified by the Synth Mux project in 2026. -->
-# Synth Mux
+<img src="assets/icons/synth-mux.svg" width="96" height="96" alt="Synth Mux icon">
 
-<img src="assets/icons/synth-mux.svg" width="96" height="96" alt="Synth Mux icon: three strands joining into one">
+# Synth Mux
 
 Synth Mux is a desktop app for terminals and coding agents. Keep work in spaces, see which agents need you, and leave terminals running when you close the window.
 
